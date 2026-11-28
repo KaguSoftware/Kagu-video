@@ -243,6 +243,10 @@ it): Kagu Software, Istanbul. "Software, done right." Websites, apps,
 platforms, hosting and AI, built properly and looked after. Say the address as
 "kagu software dot com".
 
+**Say "system", not "website".** Kagu builds systems: apps, booking and
+staff tools, the site, all connected. Never reduce the work to "a website",
+in the client's lines or Kagu's.
+
 **Real work only.** The brief's `showcase` block lists the projects Kagu
 really built and every screen that can be shown. Name features that are on
 those screens and nothing else: no invented numbers, clients, awards or
@@ -253,17 +257,17 @@ cafe) or someone like them; the work shown is always the real project.
 
 1. **Hook, Kagu, first line**: a direct question or a cheeky line under 8
    words. "What are you looking for?"
-2. **The need, client**: concrete, with stakes. "A booking site for my padel
-   club. The phone rings all day."
+2. **The need, client**: concrete, with stakes. "A booking system for my
+   padel club. The phone rings all day."
 3. **The promise and the question**: Kagu makes a claim the viewer doubts
    ("Give me ten seconds."); the open question is what they'll get.
 4. **The montage, Kagu**: a run of very short lines, 1 to 5 words each, every
    line one screen of the real work: "Pick a court." "Pick a time." "Held for
    you." "Booked." "Your club, on every phone." These lines are the video's
    peak: energy 4 to 5, delivery "fast, punchy". This is the head fake:
-   `expected` is a simple website; `actual` is a whole system (the app, the
-   site, the bookings). The app carries most of the montage; the website gets
-   a beat or two.
+   `expected` is one simple tool; `actual` is a whole system (the app, the
+   bookings, the club online). The app carries most of the montage; web
+   screens get a beat or two.
 5. **The close**: the client reacts in a few words ("Thanks."), and Kagu
    signs off with the brand line or the address. The last line lands the
    loop; no rehook after it.
