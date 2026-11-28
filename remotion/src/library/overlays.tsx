@@ -164,8 +164,9 @@ function One({ t }: { t: TimedOverlay }) {
   const f = frame - t.start;
   const len = t.end - t.start;
   if (f < 0 || f >= len) return null;
-  const draw = DRAW[t.overlay.style] as (p: { o: OverlayInScene; f: number; len: number }) => ReactNode;
-  return <AbsoluteFill style={{ pointerEvents: "none" }}>{draw({ o: t.overlay, f, len })}</AbsoluteFill>;
+  // rendered as a component, not called: the draw functions use hooks, and calling one only once the overlay starts would change this component's hook count mid-render (React #310)
+  const Draw = DRAW[t.overlay.style] as (p: { o: OverlayInScene; f: number; len: number }) => ReactNode;
+  return <AbsoluteFill style={{ pointerEvents: "none" }}><Draw o={t.overlay} f={f} len={len} /></AbsoluteFill>;
 }
 
 export function Overlays({ overlays }: { overlays: TimedOverlay[] }) {
