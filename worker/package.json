@@ -1,0 +1,33 @@
+{
+  "name": "@studio/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "voice": "tsx src/voice.ts",
+    "typecheck": "tsc -p .",
+    "test": "vitest run",
+    "story": "tsx --disable-warning=ExperimentalWarning src/cli.ts",
+    "dev": "tsx watch --disable-warning=ExperimentalWarning src/server.ts",
+    "start": "tsx --disable-warning=ExperimentalWarning src/server.ts",
+    "mix": "tsx --disable-warning=ExperimentalWarning src/mix-cli.ts",
+    "edit": "tsx --disable-warning=ExperimentalWarning src/edit-cli.ts",
+    "versions": "tsx --disable-warning=ExperimentalWarning src/versions-cli.ts",
+    "reel": "tsx --disable-warning=ExperimentalWarning src/reel-cli.ts",
+    "variety": "tsx --disable-warning=ExperimentalWarning src/variety-cli.ts",
+    "shots": "tsx --disable-warning=ExperimentalWarning src/custom-shots-cli.ts"
+  },
+  "dependencies": {
+    "@studio/project": "workspace:*",
+    "@studio/remotion": "workspace:*",
+    "@studio/schema": "workspace:*",
+    "@studio/story": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}
