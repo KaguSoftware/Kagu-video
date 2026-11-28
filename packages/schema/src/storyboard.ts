@@ -95,6 +95,13 @@ export const DraftSfx = z.strictObject({
   at: WordRef.describe("The word it lands on, as <lineId>:<wordIndex> (0 = first word)"),
 });
 
+/** A montage burst of real screens (self-branding videos only; see showcase.ts). */
+export const DraftShowcase = z.strictObject({
+  motion: Slug.describe("A showcase motion id"),
+  shots: z.array(Slug).min(1).max(6).describe("Showcase shot ids, in the order they appear"),
+  kicker: z.string().describe('One to three words slammed over the montage ("Booked."), or ""'),
+});
+
 export const DraftScene = z.strictObject({
   lineIds: z.array(LineRef).min(1).describe("Consecutive script lines this shot covers, in order"),
   bg: Slug,
@@ -105,6 +112,7 @@ export const DraftScene = z.strictObject({
   transitionIn: Slug,
   caption: Slug,
   sfx: z.array(DraftSfx),
+  showcase: DraftShowcase.nullable().default(null).describe("Self-branding videos: a montage burst of real screens instead of the stage. null for every story video"),
   why: z.string().describe("A few words: what this shot does (establish, react, reveal, plant…)"),
 });
 export type DraftScene = z.infer<typeof DraftScene>;

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ACTIONS, ART_STYLES, BACKGROUNDS, OVERLAYS, PROPS, type ArtStyleId, type OverlayId } from "./catalogue";
 import { libraryId } from "./ids";
+import { ShowcaseInScene } from "./showcase";
 
 /**
  * Scene JSON (docs/PLAN.md section 6). Written by Claude from Phase 3 on, by
@@ -20,6 +21,9 @@ import { libraryId } from "./ids";
  *   map pin, counter). Like sfx cues, an overlay may start on a word with `at`
  *   ("L3.4:2"); without it, it starts with the scene. It never changes timing.
  * - `artStyle` (file and scene): stick or low_poly, see style.ts.
+ * - `showcase` (self-branding videos): the scene is a montage burst of real
+ *   screens of Kagu's work (showcase.ts) instead of a stage; `chars` and
+ *   `props` are ignored while it plays.
  */
 
 export const LINE_ID = /^[A-Za-z][A-Za-z0-9]*\.\d+$/;
@@ -107,6 +111,8 @@ export const Scene = z.strictObject({
   overlays: z.array(OverlayInScene).max(3, "at most 3 overlays per scene").default([]),
   /** Draws this scene in another art style than the project's (style.ts). */
   artStyle: ArtStyle.optional(),
+  /** A montage burst of real screens (self-branding videos, showcase.ts). */
+  showcase: ShowcaseInScene.optional(),
 });
 
 export const Hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'colours are hex, e.g. "#d0473d"');

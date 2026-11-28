@@ -108,6 +108,7 @@ const frames = [...new Set([0, Math.round(last * 0.25), Math.round(last * 0.5), 
 // and delete the bundle when done (Remotion leaves it in the system temp folder).
 const publicDir = mkdtempSync(join(tmpdir(), "shot-public-"));
 cpSync(join(REMOTION_DIR, "public", "fonts"), join(publicDir, "fonts"), { recursive: true });
+cpSync(join(REMOTION_DIR, "public", "showcase"), join(publicDir, "showcase"), { recursive: true });
 let serveUrl = "";
 const cleanup = () => {
   rmSync(publicDir, { recursive: true, force: true });

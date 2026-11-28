@@ -55,7 +55,7 @@ function story(mutate?: (loops: Record<string, L[]>) => void): { map: LoopMapOut
       { id: "P3", loopId: "L1", detail: "the cellar door", paysOffIn: "L3" },
     ],
   };
-  const narration = { loops: Object.entries(loops).map(([id, ls]) => ({ id, lines: ls.map(([lid, text, energy, beats = [], plants = [], payoffs = []]) => ({ id: lid, text, energy, delivery: "", beats, plants, payoffs, locked: false, sources: [] })) })) };
+  const narration = { loops: Object.entries(loops).map(([id, ls]) => ({ id, lines: ls.map(([lid, text, energy, beats = [], plants = [], payoffs = []]) => ({ id: lid, text, energy, delivery: "", speaker: "narrator" as const, beats, plants, payoffs, locked: false, sources: [] })) })) };
   return { map, narration };
 }
 
@@ -167,7 +167,7 @@ function r(map: LoopMapOutput, narration: Pick<NarrationFile, "loops">) {
 
 describe("timeline and gaps", () => {
   it("estimates time from words at the speaking rate (170 wpm unless the brief says otherwise)", () => {
-    const n = { loops: [{ id: "L1", lines: [{ id: "L1.1", text: "one two three four five", energy: 3, delivery: "", beats: [], plants: [], payoffs: [], locked: false, sources: [] }] }] };
+    const n = { loops: [{ id: "L1", lines: [{ id: "L1.1", text: "one two three four five", energy: 3, delivery: "", speaker: "narrator" as const, beats: [], plants: [], payoffs: [], locked: false, sources: [] }] }] };
     expect(timeline(n)[0]!.end).toBeCloseTo((5 / 170) * 60);
     expect(timeline(n, 150)[0]!.end).toBeCloseTo(2);
   });

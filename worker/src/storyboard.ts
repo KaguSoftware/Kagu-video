@@ -33,6 +33,10 @@ import {
   CAMERAS,
   DEFAULT_WPM,
   MUSIC_MOODS,
+  NARRATIVES,
+  SHOWCASE_MOTIONS,
+  SHOWCASE_SHOTS,
+  ShowcaseInScene,
   PROPS,
   SceneFile,
   ScriptFile,
@@ -180,7 +184,7 @@ const PLAIN_TRANSITION = "cut" in TRANSITIONS ? "cut" : idsOf("transitions")[0]!
 
 // ---------------------------------------------------------------- the story, as the storyboard reads it
 
-export type SLine = { id: string; text: string; energy: number; delivery: string; beats: string[]; plants: string[]; payoffs: string[] };
+export type SLine = { id: string; text: string; energy: number; delivery: string; speaker?: string; beats: string[]; plants: string[]; payoffs: string[] };
 export type SLoop = { id: string; title: string; question: string; stakes?: { type: string; text: string }; headFake?: { expected: string; actual: string }; lines: SLine[] };
 export type LineTime = { start: number; end: number; words: number };
 export type Story = {
@@ -258,7 +262,7 @@ export function loadStory(id: string): Story {
         title: plan?.title ?? loop.id,
         question: plan?.question ?? "",
         ...(plan ? { stakes: plan.stakes, headFake: { expected: plan.headFake.expected, actual: plan.headFake.actual } } : {}),
-        lines: loop.lines.map((l) => ({ id: l.id, text: l.text, energy: l.energy, delivery: l.delivery, beats: [...l.beats], plants: [...l.plants], payoffs: [...l.payoffs] })),
+        lines: loop.lines.map((l) => ({ id: l.id, text: l.text, energy: l.energy, delivery: l.delivery, ...(l.speaker !== "narrator" ? { speaker: l.speaker } : {}), beats: [...l.beats], plants: [...l.plants], payoffs: [...l.payoffs] })),
       };
     });
   } else {
@@ -269,7 +273,7 @@ export function loadStory(id: string): Story {
     for (const l of script.lines) {
       const loop = l.id.split(".")[0]!;
       const list = byLoop.get(loop) ?? [];
-      list.push({ id: l.id, text: l.text, energy: l.energy, delivery: l.delivery, beats: l.energy >= 5 ? ["headfake"] : [], plants: [], payoffs: [] });
+      list.push({ id: l.id, text: l.text, energy: l.energy, delivery: l.delivery, ...(l.speaker ? { speaker: l.speaker } : {}), beats: l.energy >= 5 ? ["headfake"] : [], plants: [], payoffs: [] });
       byLoop.set(loop, list);
     }
     loops = [...byLoop].map(([loopId, lines]) => ({ id: loopId, title: loopId, question: "", lines }));
@@ -334,6 +338,64 @@ function mapId(section: CatalogueSection, value: string, slot: Slot): string | u
   }
   slot.problems.push(`"${value}" is not a ${NOUN[section] ?? section} in the library`);
   return undefined;
+}
+
+/** The screens and motions a self-branding storyboard may use (showcase.ts), as Claude reads them. */
+export function showcaseVocabulary() {
+  return {
+    motions: Object.fromEntries(Object.entries(SHOWCASE_MOTIONS).map(([k, v]) => [k, v.description])),
+    shots: Object.fromEntries(Object.entries(SHOWCASE_SHOTS).map(([k, v]) => [k, `${v.kind}: ${v.description}`])),
+  };
+}
+
+/**
+ * A self-branding cast always has exactly one Kagu: the talking mark, cast id
+ * "kagu", style "kagu". Claude is asked for it; code makes sure, so the
+ * dialogue's other speaker is never drawn as the logo.
+ */
+export function ensureKagu(plan: { cast: { id: string; name: string; role: string; look: string }[] }): void {
+  const lookOf = (look: string): Record<string, unknown> => {
+    try {
+      const v = JSON.parse(look) as unknown;
+      return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+    } catch {
+      return {};
+    }
+  };
+  for (const c of plan.cast) {
+    const look = lookOf(c.look);
+    if (c.id !== "kagu" && look.style === "kagu") c.look = JSON.stringify({ ...look, style: "ink" });
+  }
+  const kagu = plan.cast.find((c) => c.id === "kagu");
+  if (kagu) {
+    kagu.name = "Kagu";
+    kagu.look = JSON.stringify({ ...lookOf(kagu.look), style: "kagu" });
+  } else plan.cast.push({ id: "kagu", name: "Kagu", role: "the studio, the talking Kagu mark", look: JSON.stringify({ color: "#f2f2f2", style: "kagu" }) });
+}
+
+/** A draft montage burst made valid: unknown motions and shots mapped to the closest real ones, then checked (showcase.ts). Invalid after that: dropped with a flag, so the scene falls back to its stage. */
+function showcaseOf(d: NonNullable<DraftScene["showcase"]>, slot: Slot): ShowcaseInScene | undefined {
+  const motions = Object.keys(SHOWCASE_MOTIONS);
+  const shotIds = Object.keys(SHOWCASE_SHOTS);
+  const motion = motions.includes(d.motion) ? d.motion : closest(d.motion, motions);
+  if (!motion) {
+    slot.flags.push({ kind: "dropped", message: `unknown showcase motion "${d.motion}"; dropped the montage`, fixed: true });
+    return undefined;
+  }
+  if (motion !== d.motion) slot.flags.push({ kind: "mapped", message: `showcase motion "${d.motion}" → "${motion}"`, fixed: true });
+  const shots = d.shots.flatMap((id) => {
+    if (shotIds.includes(id)) return [id];
+    const near = closest(id, shotIds);
+    slot.flags.push(near ? { kind: "mapped", message: `showcase shot "${id}" → "${near}"`, fixed: true } : { kind: "dropped", message: `unknown showcase shot "${id}"; dropped it`, fixed: true });
+    return near ? [near] : [];
+  });
+  const kicker = d.kicker.trim().slice(0, 24);
+  const parsed = ShowcaseInScene.safeParse({ motion, shots: [...new Set(shots)], ...(kicker ? { kicker } : {}) });
+  if (!parsed.success) {
+    slot.flags.push({ kind: "dropped", message: `montage dropped: ${parsed.error.issues.map((i) => i.message).join("; ")}`, fixed: true });
+    return undefined;
+  }
+  return parsed.data;
 }
 
 export function normaliseShot(d: DraftScene, lineIds: string[], ctx: Ctx): Slot {
@@ -429,8 +491,10 @@ export function normaliseShot(d: DraftScene, lineIds: string[], ctx: Ctx): Slot 
     sfx.push({ tag, at: `${lineId}:${index}` });
   }
 
+  const showcase = d.showcase ? showcaseOf(d.showcase, slot) : undefined;
+
   if (bg && grade && camera && transitionIn && caption) {
-    slot.shot = { lineIds, bg: bg as never, grade: grade as never, chars, props, camera: camera as never, transitionIn: transitionIn as never, sfx, caption: caption as never };
+    slot.shot = { lineIds, bg: bg as never, grade: grade as never, chars, props, camera: camera as never, transitionIn: transitionIn as never, sfx, caption: caption as never, ...(showcase ? { showcase } : {}) };
   }
   return slot;
 }
@@ -702,6 +766,9 @@ export async function storyboard(id: string, o: RunOpts = {}): Promise<Storyboar
   const headfakes = new Set(allLines.filter((l) => l.beats.includes("headfake")).map((l) => l.id));
   const sfx = sfxVocabulary();
   const library = libraryForClaude();
+  // self-branding: a dialogue between the Kagu mark and a client, with montage bursts of real screens
+  const brand = NARRATIVES[story.video.narrative as keyof typeof NARRATIVES]?.group === "brand";
+  const showcaseIn = brand ? showcaseVocabulary() : undefined;
 
   // the last videos' habits: the avoid-lists Claude is asked to steer clear of, and this project's previous storyboard to compare with
   const featurePool = allFeatures();
@@ -714,7 +781,7 @@ export async function storyboard(id: string, o: RunOpts = {}): Promise<Storyboar
   // 1. cast, locations, moods, plant shots
   const castInput = {
     video: story.video,
-    loops: story.loops.map((l) => ({ id: l.id, title: l.title, question: l.question, stakes: l.stakes ?? null, headFake: l.headFake ?? null, lines: l.lines.map((x) => ({ id: x.id, text: x.text, beats: x.beats, plants: x.plants, payoffs: x.payoffs })) })),
+    loops: story.loops.map((l) => ({ id: l.id, title: l.title, question: l.question, stakes: l.stakes ?? null, headFake: l.headFake ?? null, lines: l.lines.map((x) => ({ id: x.id, text: x.text, ...(x.speaker ? { speaker: x.speaker } : {}), beats: x.beats, plants: x.plants, payoffs: x.payoffs })) })),
     plants: story.plants,
     library: libraryForClaude((Object.keys(CATALOGUE) as CatalogueSection[]).filter((k) => !["actions", "expressions", "cameras", "transitions", "captions", "positions", "attachPoints"].includes(k))),
     castLook: castLookSchema(),
@@ -722,6 +789,7 @@ export async function storyboard(id: string, o: RunOpts = {}): Promise<Storyboar
     ...(avoidIn ? { avoid: avoidIn } : {}),
   };
   const plan = await draft(id, "cast", "cast", castInput, o);
+  if (brand) ensureKagu(plan);
 
   // the cast, checked against the library
   const castFlags: Flag[] = [];
@@ -746,7 +814,7 @@ export async function storyboard(id: string, o: RunOpts = {}): Promise<Storyboar
   });
 
   const timeOf = (lineId: string) => story.times.get(lineId)!;
-  const lineView = (l: SLine) => ({ id: l.id, text: l.text, energy: l.energy, delivery: l.delivery, beats: l.beats, plants: l.plants, payoffs: l.payoffs, seconds: Math.round((timeOf(l.id).end - timeOf(l.id).start) * 10) / 10, words: timeOf(l.id).words });
+  const lineView = (l: SLine) => ({ id: l.id, text: l.text, energy: l.energy, delivery: l.delivery, ...(l.speaker ? { speaker: l.speaker } : {}), beats: l.beats, plants: l.plants, payoffs: l.payoffs, seconds: Math.round((timeOf(l.id).end - timeOf(l.id).start) * 10) / 10, words: timeOf(l.id).words });
   const loopView = (l: SLoop) => ({ id: l.id, title: l.title, question: l.question, headFake: l.headFake ?? null, lines: l.lines.map(lineView) });
   const planFor = (loops: readonly SLoop[]) => ({
     style: plan.style,
@@ -759,7 +827,7 @@ export async function storyboard(id: string, o: RunOpts = {}): Promise<Storyboar
   // 2. scenes, batch by batch
   const batches = batchLoops(story.loops);
   const outputs = await pool(batches, CONCURRENCY, (loops, i) =>
-    draft(id, "storyboard", `batch-${i + 1}`, { video: story.video, plan: planFor(loops), story: storyText, batch: { loops: loops.map(loopView) }, library, sfx, ...(avoidIn ? { avoid: avoidIn } : {}) }, o),
+    draft(id, "storyboard", `batch-${i + 1}`, { video: story.video, plan: planFor(loops), story: storyText, batch: { loops: loops.map(loopView) }, library, sfx, ...(showcaseIn ? { showcase: showcaseIn } : {}), ...(avoidIn ? { avoid: avoidIn } : {}) }, o),
   );
 
   // 3. assemble and check
@@ -796,6 +864,7 @@ export async function storyboard(id: string, o: RunOpts = {}): Promise<Storyboar
       around: todo.map((t) => ({ lineIds: slots[t.i]!.lineIds, before: compactShot(slots[t.i - 1]?.shot), after: compactShot(slots[t.i + 1]?.shot) })),
       library,
       sfx,
+      ...(showcaseIn ? { showcase: showcaseIn } : {}),
       ...(avoidIn ? { avoid: avoidIn } : {}),
     };
     const out = await draft(id, "storyboard", "repair", input, o);

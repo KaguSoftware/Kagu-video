@@ -141,6 +141,45 @@
               "additionalProperties": false
             }
           },
+          "showcase": {
+            "default": null,
+            "description": "Self-branding videos: a montage burst of real screens instead of the stage. null for every story video",
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "motion": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_]+$",
+                    "description": "A showcase motion id"
+                  },
+                  "shots": {
+                    "minItems": 1,
+                    "maxItems": 6,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9_]+$"
+                    },
+                    "description": "Showcase shot ids, in the order they appear"
+                  },
+                  "kicker": {
+                    "type": "string",
+                    "description": "One to three words slammed over the montage (\"Booked.\"), or \"\""
+                  }
+                },
+                "required": [
+                  "motion",
+                  "shots",
+                  "kicker"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "why": {
             "type": "string",
             "description": "A few words: what this shot does (establish, react, reveal, plant…)"
@@ -156,6 +195,7 @@
           "transitionIn",
           "caption",
           "sfx",
+          "showcase",
           "why"
         ],
         "additionalProperties": false

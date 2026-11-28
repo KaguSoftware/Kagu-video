@@ -44,6 +44,8 @@ if (!frames.length) frames = [30];
 const lean = join(tmpdir(), `studio-stills-public-${process.pid}`);
 mkdirSync(lean, { recursive: true });
 cpSync(join(REMOTION_DIR, "public/fonts"), join(lean, "fonts"), { recursive: true });
+// the real screens self-branding montages show (packages/schema/src/showcase.ts)
+cpSync(join(REMOTION_DIR, "public/showcase"), join(lean, "showcase"), { recursive: true });
 const serveUrl = await bundle({ entryPoint: join(REMOTION_DIR, "src/index.ts"), publicDir: args.includes("--full-public") ? join(REMOTION_DIR, "public") : lean });
 const composition = await selectComposition({ serveUrl, id, chromiumOptions: { gl: "angle" } });
 // angle: the GL backend Remotion recommends for Three.js on a desktop (the low-poly style); the stick style draws the same with it

@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "title": "Kagu: what are you looking for?",
+  "cast": {
+    "kagu": { "name": "Kagu", "color": "#f2f2f2", "style": "kagu" },
+    "owner": { "name": "Rami", "color": "#2f6fd0", "hat": "baseball_cap", "build": "slim", "scale": 1 }
+  },
+  "scenes": [
+    { "id": "S1", "lineIds": ["L1.1"], "bg": "cafe", "grade": "day", "framing": "medium", "chars": [{ "id": "kagu", "action": "talk", "expr": "smirk", "pos": "center_left" }, { "id": "owner", "action": "listen", "expr": "neutral", "pos": "center_right" }], "props": [], "camera": "slow_push", "transitionIn": "cut", "caption": "word_pop" },
+    { "id": "S2", "lineIds": ["L1.2"], "bg": "cafe", "grade": "day", "framing": "medium", "chars": [{ "id": "kagu", "action": "idle", "expr": "neutral", "pos": "center_left" }, { "id": "owner", "action": "talk", "expr": "neutral", "pos": "center_right" }], "props": [], "camera": "static", "transitionIn": "cut", "caption": "word_pop" },
+    { "id": "S3", "lineIds": ["L1.3"], "bg": "cafe", "grade": "day", "framing": "medium", "chars": [{ "id": "kagu", "action": "present", "expr": "smirk", "pos": "center_left" }, { "id": "owner", "action": "cross_arms", "expr": "suspicious", "pos": "center_right" }], "props": [], "camera": "zoom_face", "transitionIn": "cut", "caption": "punch" },
+    { "id": "S4", "lineIds": ["L2.1"], "bg": "cafe", "grade": "day", "chars": [], "props": [], "camera": "static", "transitionIn": "smash_cut", "caption": "punch", "showcase": { "motion": "slam", "shots": ["tp_app_book", "tp_app_pick_time"] } },
+    { "id": "S5", "lineIds": ["L2.2"], "bg": "cafe", "grade": "day", "chars": [], "props": [], "camera": "static", "transitionIn": "cut", "caption": "punch", "showcase": { "motion": "zoom_punch", "shots": ["tp_app_pick_time"] } },
+    { "id": "S6", "lineIds": ["L2.3"], "bg": "cafe", "grade": "day", "chars": [], "props": [], "camera": "static", "transitionIn": "cut", "caption": "punch", "showcase": { "motion": "orbit", "shots": ["tp_app_availability", "tp_app_reservations"] } },
+    { "id": "S7", "lineIds": ["L2.4"], "bg": "cafe", "grade": "day", "chars": [], "props": [], "camera": "static", "transitionIn": "cut", "caption": "punch", "showcase": { "motion": "flick", "shots": ["tp_app_hold", "tp_app_reservations", "tp_app_book"], "kicker": "Booked." } },
+    { "id": "S8", "lineIds": ["L2.5"], "bg": "cafe", "grade": "day", "chars": [], "props": [], "camera": "static", "transitionIn": "glitch", "caption": "punch", "showcase": { "motion": "flick", "shots": ["tp_app_join", "tp_app_coaches", "tp_app_club_menu"] } },
+    { "id": "S9", "lineIds": ["L2.6"], "bg": "cafe", "grade": "day", "chars": [], "props": [], "camera": "static", "transitionIn": "cut", "caption": "punch", "showcase": { "motion": "fan", "shots": ["tp_app_join", "tp_app_pick_time", "tp_app_book", "tp_app_hold", "tp_app_coaches"], "kicker": "Every phone." } },
+    { "id": "S10", "lineIds": ["L2.7"], "bg": "cafe", "grade": "day", "chars": [], "props": [], "camera": "static", "transitionIn": "cut", "caption": "punch", "showcase": { "motion": "scroll", "shots": ["tp_web_page"] } },
+    { "id": "S11", "lineIds": ["L2.8"], "bg": "cafe", "grade": "day", "chars": [], "props": [], "camera": "static", "transitionIn": "cut", "caption": "punch", "showcase": { "motion": "split", "shots": ["tp_web_court", "tp_app_reservations"], "kicker": "One system." } },
+    { "id": "S12", "lineIds": ["L3.1"], "bg": "cafe", "grade": "day", "framing": "medium", "chars": [{ "id": "kagu", "action": "idle", "expr": "happy", "pos": "center_left" }, { "id": "owner", "action": "double_take", "expr": "shock", "pos": "center_right" }], "props": [], "camera": "static", "transitionIn": "whoosh_wipe", "caption": "word_pop" },
+    { "id": "S13", "lineIds": ["L3.2"], "bg": "cafe", "grade": "day", "framing": "medium", "chars": [{ "id": "kagu", "action": "nod", "expr": "happy", "pos": "center_left" }, { "id": "owner", "action": "wave", "expr": "happy", "pos": "center_right" }], "props": [], "camera": "static", "transitionIn": "cut", "caption": "word_pop" },
+    { "id": "S14", "lineIds": ["L3.3"], "bg": "cafe", "grade": "day", "framing": "medium", "chars": [{ "id": "kagu", "action": "talk", "expr": "happy", "pos": "center" }], "props": [], "camera": "slow_push", "transitionIn": "cut", "caption": "punch", "overlays": [{ "style": "title_card", "text": "kagusoftware.com", "sub": "Software, done right.", "at": "L3.3:1" }] }
+  ]
+}

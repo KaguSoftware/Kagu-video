@@ -17,3 +17,4 @@ export * from "./custom-shot";
 export * from "./variety";
 export * from "./style";
 export * from "./assets3d";
+export * from "./showcase";

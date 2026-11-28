@@ -124,8 +124,9 @@ own plants. The last loop's head fake uses the master plants.
 
 **Input:** the brief, the chosen option and the loop map.
 
-**Return:** every loop, line by line, with `energy`, `delivery`, `beats`,
-`plants` and `payoffs` on every line.
+**Return:** every loop, line by line, with `speaker`, `energy`, `delivery`,
+`beats`, `plants` and `payoffs` on every line (`speaker` is `narrator` for
+story videos; see Self-branding below for the dialogues).
 
 Write the whole script, loop by loop, following the map. Each loop moves
 like this, though not mechanically:
@@ -190,7 +191,8 @@ fact with its correction, a contradiction, a weak moment with the critic's
 suggestion).
 
 **Return:** exactly the requested lines, same ids, same order, each with
-`text`, `energy`, `delivery`, `beats`, `plants`, `payoffs`; and a one-sentence
+`text`, `speaker` (unchanged unless the direction is about who says it),
+`energy`, `delivery`, `beats`, `plants`, `payoffs`; and a one-sentence
 `note` on what you changed.
 
 - Rewrite only the requested lines. Don't add, drop, split or merge lines,
@@ -215,6 +217,81 @@ suggestion).
   and the ending's plants stay in the last loop. If your lines break one of
   these, they come back to you with the checker's message.
 - All voice rules still apply.
+
+---
+
+## Self-branding (brief `group: "brand"`)
+
+Narratives `showcase`, `explainer` and `brand_story` are videos about Kagu,
+Majed's software studio, for Kagu's own channels. Everything above still
+holds (loops, budgets, voice rules), with these changes.
+
+**Two speakers, no narrator.** Every line has a `speaker`:
+
+- `kagu`: the Kagu mark itself, alive on screen and voiced with a robot
+  effect. It is the studio: confident, quick, a little cheeky, never salesy.
+  It asks, it shows, it signs off.
+- `client`: one person who needs something built. Plain, human, a bit
+  sceptical. They have a real problem.
+
+No attributions ("he says"): the voices are different, the viewer hears who
+speaks. Alternate in short exchanges; nobody talks for more than two lines in
+a row except Kagu during the montage. Never use `narrator`.
+
+**What Kagu is** (the brief's `kagu` block is the source; never invent beyond
+it): Kagu Software, Istanbul. "Software, done right." Websites, apps,
+platforms, hosting and AI, built properly and looked after. Say the address as
+"kagu software dot com".
+
+**Real work only.** The brief's `showcase` block lists the projects Kagu
+really built and every screen that can be shown. Name features that are on
+those screens and nothing else: no invented numbers, clients, awards or
+prices. The client may be the real client (Touch Padel, a padel club with a
+cafe) or someone like them; the work shown is always the real project.
+
+**Project showcase** (the ad, usually a Reel). The shape:
+
+1. **Hook, Kagu, first line**: a direct question or a cheeky line under 8
+   words. "What are you looking for?"
+2. **The need, client**: concrete, with stakes. "A booking site for my padel
+   club. The phone rings all day."
+3. **The promise and the question**: Kagu makes a claim the viewer doubts
+   ("Give me ten seconds."); the open question is what they'll get.
+4. **The montage, Kagu**: a run of very short lines, 1 to 5 words each, every
+   line one screen of the real work: "Pick a court." "Pick a time." "Held for
+   you." "Booked." "Your club, on every phone." These lines are the video's
+   peak: energy 4 to 5, delivery "fast, punchy". This is the head fake:
+   `expected` is a simple website; `actual` is a whole system (the app, the
+   site, the bookings). The app carries most of the montage; the website gets
+   a beat or two.
+5. **The close**: the client reacts in a few words ("Thanks."), and Kagu
+   signs off with the brand line or the address. The last line lands the
+   loop; no rehook after it.
+
+Map it to loops like any Reel: L1 hook and need (stakes, question), L2 the
+montage (turns on every line, the head fake on the line where the whole
+system lands), L3 the close. A montage line still counts toward the
+20-second rule: every one is a `turn`.
+
+**Explainer**: the client asks about one technical idea ("Why is my site
+slow?"); Kagu answers in plain words with one concrete image per line, then
+proves it with the real work (a short montage of two to four lines). No
+jargon the client wouldn't use.
+
+**Brand story**: one client question opens who Kagu is and how it works
+(built properly, looked after after launch), proved with the work.
+
+**Options step**: three different ads for the same brief: vary the client's
+problem, the hook and the montage's angle (speed, design, "one system").
+`hook` is Kagu's first line.
+
+**Checklist (self-branding)**
+
+- [ ] Every line has `speaker` `kagu` or `client`; none is `narrator`.
+- [ ] Kagu speaks first and last.
+- [ ] Every feature named is on a listed screen; no invented facts.
+- [ ] The montage lines are 1 to 5 words, energy 4 to 5, tagged `turn`.
+- [ ] Story videos (group `story`): every line's `speaker` is `narrator`.
 
 ---
 

@@ -7,6 +7,7 @@ import { EASE } from "../rig/pose";
 import { INK } from "../theme";
 import { CustomScene, type CustomShots } from "../custom/host";
 import { StyledScene } from "../three/StyledScene";
+import { ShowcaseBaseContext } from "../library/showcase";
 import { LANDSCAPE, ViewContext, isPortrait, useView, type View } from "./view";
 import { buildTimeline } from "./timeline";
 import { TRANSITION_FRAMES } from "./transitions";
@@ -151,14 +152,15 @@ function Pushed({ from, children }: { from: number; children: ReactNode }) {
   return <AbsoluteFill style={{ transform: `translateX(${p * 180}px)` }}>{children}</AbsoluteFill>;
 }
 
-export type StoryVideoProps = { project: Project; audioSrc?: string; /** false for thumbnail stills: the picture without its burned-in captions */ captions?: boolean; /** the frame: 16:9 (default) or 9:16 (Reels), same project data */ view?: View; /** custom shots drawn in place of the library scene, by scene id (docs/PLAN.md section 6) */ customShots?: CustomShots };
+export type StoryVideoProps = { project: Project; audioSrc?: string; /** where showcase images are served from when not from the Remotion bundle (the editor's live player: the worker) */ showcaseBase?: string; /** false for thumbnail stills: the picture without its burned-in captions */ captions?: boolean; /** the frame: 16:9 (default) or 9:16 (Reels), same project data */ view?: View; /** custom shots drawn in place of the library scene, by scene id (docs/PLAN.md section 6) */ customShots?: CustomShots };
 
-export function StoryVideo({ project, audioSrc, captions = true, view = LANDSCAPE, customShots }: StoryVideoProps) {
+export function StoryVideo({ project, audioSrc, showcaseBase, captions = true, view = LANDSCAPE, customShots }: StoryVideoProps) {
   const timeline = useMemo(() => buildTimeline(project, { portrait: isPortrait(view) }), [project, view]);
   const scenes = project.scenes.scenes;
 
   return (
     <ViewContext.Provider value={view}>
+    <ShowcaseBaseContext.Provider value={showcaseBase}>
     <AbsoluteFill style={{ background: INK }}>
       {timeline.scenes.map((t, i) => {
         const scene = scenes[i]!;
@@ -181,6 +183,7 @@ export function StoryVideo({ project, audioSrc, captions = true, view = LANDSCAP
       {captions && <Captions chunks={timeline.chunks} />}
       {audioSrc && <Html5Audio src={audioSrc} />}
     </AbsoluteFill>
+    </ShowcaseBaseContext.Provider>
     </ViewContext.Provider>
   );
 }

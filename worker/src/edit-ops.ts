@@ -98,8 +98,9 @@ function insertLine(d: Draft, at: number, loop: string, line: { text: string; en
       const target = loops.find((l) => l.id === loop);
       if (!target) throw new EditError(`there is no loop ${loop}`);
       const k = before && loopOf(before.id) === loop ? target.lines.findIndex((l) => l.id === before.id) + 1 : 0;
-      target.lines.splice(k, 0, { id, text: line.text, energy: line.energy, delivery: line.delivery, beats: [], plants: [], payoffs: [], locked: false, sources: [] });
-    } else d.script.lines.splice(at, 0, { id, ...line });
+      // a beat inserted into a dialogue is said by whoever spoke the line before it
+      target.lines.splice(k, 0, { id, text: line.text, energy: line.energy, delivery: line.delivery, speaker: before?.speaker ?? "narrator", beats: [], plants: [], payoffs: [], locked: false, sources: [] });
+    } else d.script.lines.splice(at, 0, { id, ...line, ...(before?.speaker ? { speaker: before.speaker } : {}) });
   });
   return id;
 }

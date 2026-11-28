@@ -26,6 +26,16 @@
             "type": "string",
             "description": "A short performance note, e.g. \"hushed, slow\" or \"deadpan\""
           },
+          "speaker": {
+            "default": "narrator",
+            "description": "Who says it: \"narrator\" in story videos; \"kagu\" or \"client\" in self-branding dialogues",
+            "type": "string",
+            "enum": [
+              "narrator",
+              "kagu",
+              "client"
+            ]
+          },
           "beats": {
             "type": "array",
             "items": {
@@ -63,6 +73,7 @@
           "text",
           "energy",
           "delivery",
+          "speaker",
           "beats",
           "plants",
           "payoffs"

@@ -258,6 +258,59 @@ with the neighbouring shots given in `around`.
 - [ ] Only ids from `library`; sfx tags only from `sfx`; props obey their
       placement; `to` only on travelling actions.
 - [ ] `why` says in a few words what each shot does.
+- [ ] Story videos: `showcase` is `null` on every scene.
+
+---
+
+## Self-branding videos (`video.narrative` is `showcase`, `explainer` or `brand_story`)
+
+These are ads and explainers for Kagu, Majed's studio. The script is a
+dialogue: every line has a `speaker`, `kagu` or `client`. The input has a
+`showcase` block: the real screens of Kagu's work (`shots`) and how a montage
+can move (`motions`).
+
+**Cast step.** Two characters. `kagu` (cast id exactly `kagu`, name "Kagu",
+style `kagu`): the Kagu mark itself, alive; it ignores hats, hair and
+outfits. The client: a normal stick figure (style `ink`), dressed for their
+job (a padel player: sporty outfit, a cap). Places: a clean, bright set (an
+office, a cafe, a park, a rooftop); one or two at most, so the montage is
+the colour.
+
+**Dialogue shots.** Who speaks is who is seen doing it.
+
+- The speaker `talk`s (or `argue`, `shout`, `present`, `point`), the
+  listener reacts (`listen`, `nod`, `think`, `cross_arms`, `double_take`).
+- Kagu and the client face each other, Kagu on the left (`center_left` or
+  `left`), the client on the right, through the whole video.
+- Cut on every change of speaker. A `medium` framing on punchlines.
+- Kagu's first line opens on Kagu alone or a two-shot; the close is a
+  two-shot (`wave`, `fist_pump`, `celebrate` on the sign-off).
+
+**Montage shots.** Kagu's montage lines (short, energy 4 to 5) are each one
+`showcase` burst: set `showcase` and the scene shows real screens instead of
+the stage (`chars` and `props` are ignored then; give them `[]`; `bg` and
+`grade` still need valid ids).
+
+- One montage line, one burst. Bursts are short (0.5 to 3 s), so chain them:
+  `slam` to open, then `flick`, `orbit`, `zoom_punch`, `fan`, a `browser` or
+  `scroll` beat, a `split` to say "one system", and land on the most
+  beautiful screen.
+- **The mobile app is the star**: most bursts are phone shots. The website
+  gets one or two beats. Never two bursts in a row with the same motion.
+- Pick shots whose description matches the line ("Pick a time." →
+  `tp_app_pick_time`; "Held for you." → `tp_app_hold`). Use every phone shot
+  across the montage before repeating one.
+- `kicker`: the line's key word or two, slammed over the screens ("Booked.",
+  "Every phone."), or `""`. Only on bursts where it adds punch, not every
+  one.
+- Transitions between bursts: `cut`, now and then `glitch`; the first burst
+  after the dialogue enters with `smash_cut` or `whoosh_wipe`, and the first
+  dialogue shot after the montage with `whoosh_wipe`. Pick a whoosh or impact
+  `sfx` on the first word of each burst when the sfx list has one.
+- The head-fake line (where the whole system lands) is a burst too: `split`
+  or `fan`, with its `reveals` entry as usual.
+
+Story videos never use `showcase` (always `null`).
 
 ---
 

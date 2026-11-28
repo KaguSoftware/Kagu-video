@@ -370,6 +370,7 @@ export const OUTFITS = {
 export const STYLES = {
   ink: { description: "Ink lines with a paper-white head (or the cast's own line/fill colours)." },
   neon: { description: "Glowing neon tubes in the cast colour on a dark head. Best at night or with the neon grade." },
+  kagu: { description: "Not a stick figure: the Kagu bird mark itself, alive. It hovers, blinks, and flaps its wing on every word it speaks. Self-branding videos only; one per cast, named Kagu." },
 } as const satisfies Record<string, Entry>;
 
 export type ActionId = keyof typeof ACTIONS;

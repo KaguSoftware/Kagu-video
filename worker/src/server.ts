@@ -10,7 +10,7 @@
  * accept a comment, lock) answer at once. Every request body is checked with
  * zod.
  */
-import { projectPaths, projectsDir, readJson, readVoice, storyPaths, storyboardPaths, writeJson } from "@studio/project";
+import { REPO_DIR, projectPaths, projectsDir, readJson, readVoice, storyPaths, storyboardPaths, writeJson } from "@studio/project";
 import { CastId, CastMember, FactCheckOutput, Format, MixResult, NarrativeId, SceneFile, budgetOf } from "@studio/schema";
 import { pathToFileURL } from "node:url";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
@@ -359,7 +359,7 @@ const routes: Route[] = [
 
 // ---------------------------------------------------------------- media files
 
-const MIME: Record<string, string> = { ".mp4": "video/mp4", ".wav": "audio/wav", ".jpg": "image/jpeg", ".srt": "text/plain; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".json": "application/json" };
+const MIME: Record<string, string> = { ".mp4": "video/mp4", ".wav": "audio/wav", ".jpg": "image/jpeg", ".png": "image/png", ".srt": "text/plain; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".json": "application/json" };
 /** Only what the app plays or downloads: renders, takes and the mixed track. */
 const SERVED = [/^renders\//, /^custom\/stills\/.+\.jpg$/, /^audio\/lines\/[^/]+\.wav$/, /^audio\/(mix|narration)\.wav$/];
 
@@ -389,11 +389,22 @@ function serveFile(req: IncomingMessage, res: ServerResponse, id: string, rel: s
   createReadStream(file).pipe(res);
 }
 
+/** GET /showcase/<project>/<file>: the real screens self-branding videos show (packages/schema/src/showcase.ts), for the editor's live player. Renders read the same files from the Remotion bundle. */
+const SHOWCASE_DIR = join(REPO_DIR, "remotion", "public", "showcase");
+function serveShowcase(res: ServerResponse, rel: string): void {
+  const file = resolve(SHOWCASE_DIR, normalize(rel));
+  if (!file.startsWith(SHOWCASE_DIR + sep) || !/\.(jpe?g|png)$/i.test(file) || !existsSync(file) || !statSync(file).isFile()) return send(res, 404, { error: `no showcase image ${rel}` });
+  res.writeHead(200, { "content-type": MIME[extname(file).toLowerCase()] ?? "application/octet-stream", "content-length": statSync(file).size, "cache-control": "max-age=3600" });
+  createReadStream(file).pipe(res);
+}
+
 export const server = createServer(async (req, res) => {
   if (!guard(req, res)) return; // only the Studio's own pages (src/access.ts)
   if (editorRequest(req, res)) return; // the editor UI's reads (src/editor-api.ts)
   const fileMatch = req.method === "GET" ? /^\/projects\/([\w-]+)\/file\/(.+)$/.exec(new URL(req.url ?? "/", "http://localhost").pathname) : null;
   if (fileMatch) return serveFile(req, res, fileMatch[1]!, decodeURIComponent(fileMatch[2]!));
+  const showcaseMatch = req.method === "GET" ? /^\/showcase\/(.+)$/.exec(new URL(req.url ?? "/", "http://localhost").pathname) : null;
+  if (showcaseMatch) return serveShowcase(res, decodeURIComponent(showcaseMatch[1]!));
   const url = new URL(req.url ?? "/", "http://localhost");
   if (req.method === "GET" && url.pathname === "/events") {
     res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache", connection: "keep-alive" });

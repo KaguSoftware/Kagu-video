@@ -13,6 +13,8 @@ import {
   LoopMapOutput,
   MasterOptionsOutput,
   NARRATIVES,
+  SHOWCASE_PROJECTS,
+  SHOWCASE_SHOTS,
   NarrationFile,
   PickFile,
   StepsFile,
@@ -59,9 +61,30 @@ export function listProjects(): string[] {
     .sort();
 }
 
-/** What Claude sees of the brief: no bookkeeping, plus the word budget. */
+/** Who Kagu is, for self-branding videos (the Kagu Software site: kagusoftware.com). The writer may say nothing about Kagu beyond this. */
+export const KAGU_FACTS = {
+  name: "Kagu Software",
+  city: "Istanbul",
+  line: "Software, done right.",
+  does: "Websites, apps, platforms, hosting and AI. Built properly, and looked after.",
+  address: "kagusoftware.com (say it as: kagu software dot com)",
+} as const;
+
+/** The real work a self-branding video may show: every project and every screen (packages/schema/src/showcase.ts). */
+export function showcaseForClaude() {
+  return {
+    projects: SHOWCASE_PROJECTS,
+    shots: Object.fromEntries(Object.entries(SHOWCASE_SHOTS).map(([id, s]) => [id, { project: s.project, kind: s.kind, description: s.description }])),
+  };
+}
+
+/** What Claude sees of the brief: no bookkeeping, plus the word budget. Self-branding briefs also carry who Kagu is and the work it can show. */
 export function briefForClaude(b: Brief) {
-  return { sentence: b.sentence, narrative: b.narrative, narrativeHint: NARRATIVES[b.narrative].hint, factual: b.factual, format: b.format, minutes: b.minutes, wpm: b.wpm, wordBudget: budgetOf(b), notes: b.notes };
+  const group = NARRATIVES[b.narrative].group;
+  return {
+    sentence: b.sentence, narrative: b.narrative, group, narrativeHint: NARRATIVES[b.narrative].hint, factual: b.factual, format: b.format, minutes: b.minutes, wpm: b.wpm, wordBudget: budgetOf(b), notes: b.notes,
+    ...(group === "brand" ? { kagu: KAGU_FACTS, showcase: showcaseForClaude() } : {}),
+  };
 }
 
 // ---------------------------------------------------------------- steps with skip-if-done

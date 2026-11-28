@@ -20,8 +20,11 @@ export function chosenStyle(file: Pick<SceneFile, "artStyle">, scene: Pick<Scene
 }
 
 /** What keeps a scene out of low poly, one item per missing 3D version ([] = it can be drawn in 3D). */
-export function lowPolyGaps(scene: Pick<Scene, "bg" | "chars" | "props" | "weather">): string[] {
+export function lowPolyGaps(scene: Pick<Scene, "bg" | "chars" | "props" | "weather"> & Partial<Pick<Scene, "showcase">>): string[] {
   const gaps: string[] = [];
+  // self-branding: montage bursts and the talking Kagu mark (cast id "kagu") are drawn in 2D only
+  if (scene.showcase) gaps.push("showcase");
+  if (scene.chars.some((c) => c.id === "kagu")) gaps.push("character:kagu");
   if (!has(LOW_POLY.backgrounds, scene.bg)) gaps.push(`background:${scene.bg}`);
   for (const c of scene.chars) if (!has(LOW_POLY.actions, c.action)) gaps.push(`action:${c.action}`);
   for (const p of scene.props) if (!has(LOW_POLY.props, p.id)) gaps.push(`prop:${p.id}`);

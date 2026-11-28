@@ -43,9 +43,16 @@ class LineIn(BaseModel):
     maxAttempts: int = Field(default=3, ge=1, le=6)
 
 
+class TrackFx(BaseModel):
+    preset: str
+    word: int | None = None
+
+
 class TrackLine(BaseModel):
     id: str
     key: str
+    # voice effects on the line or one word (track.assemble applies them); Kagu's lines in self-branding videos carry "robot"
+    fx: list[TrackFx] | None = None
 
 
 class MasterIn(BaseModel):
@@ -94,7 +101,7 @@ def create_app(engine: str, device: str) -> FastAPI:
         assert studio is not None
         try:
             with busy:
-                return studio.track(_safe_dir(req.outDir), [l.model_dump() for l in req.lines], req.reference)
+                return studio.track(_safe_dir(req.outDir), [l.model_dump(exclude_none=True) for l in req.lines], req.reference)
         except FileNotFoundError as e:
             raise HTTPException(400, f"missing take: {e}") from e
 

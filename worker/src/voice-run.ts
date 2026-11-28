@@ -8,10 +8,11 @@
  * voice.json. A retake is remembered in projects/<id>/audio/overrides.json so
  * a later full run does not undo it.
  */
-import { LineId, ScriptFile, formatIssues, type VoiceFile } from "@studio/schema";
+import { FxFile, LineId, ScriptFile, formatIssues, type FxPreset, type Speaker, type VoiceFile } from "@studio/schema";
 import { projectPaths, readVoice, syncAudio } from "@studio/project";
 import { randomInt } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { z } from "zod";
 
 export class VoiceError extends Error {
@@ -65,6 +66,36 @@ export type VoiceSummary = {
 };
 
 export const audioUrl = (o: { url?: string } = {}) => o.url ?? process.env.STUDIO_AUDIO_URL ?? "http://127.0.0.1:8767";
+
+/** The voice each speaker gets on top of the take (packages/schema/src/script.ts SPEAKERS): Kagu sounds like a machine. */
+export const SPEAKER_FX: Partial<Record<Speaker, FxPreset>> = { kagu: "robot" };
+
+/**
+ * Adds the speakers' effects to audio/fx.json and returns it: a line whose
+ * speaker has an effect gets it on the whole line, unless it is already
+ * there. Effects added in the editor are never removed.
+ */
+export function speakerFx(audioDir: string, lines: readonly { id: string; speaker?: Speaker }[]): FxFile {
+  const file = join(audioDir, "fx.json");
+  let fx: FxFile = { version: 1, lines: {} };
+  if (existsSync(file)) {
+    const r = FxFile.safeParse(JSON.parse(readFileSync(file, "utf8")));
+    if (r.success) fx = r.data;
+  }
+  let added = false;
+  for (const l of lines) {
+    const want = l.speaker ? SPEAKER_FX[l.speaker] : undefined;
+    const effects = fx.lines[l.id] ?? [];
+    if (!want || effects.some((e) => e.word === undefined && e.preset === want)) continue;
+    fx.lines[l.id] = [{ preset: want }, ...effects];
+    added = true;
+  }
+  if (added) {
+    mkdirSync(audioDir, { recursive: true });
+    writeFileSync(file, JSON.stringify(fx, null, 2) + "\n");
+  }
+  return fx;
+}
 
 export async function voiceProject(id: string, o: VoiceOptions = {}): Promise<VoiceSummary> {
   const log = o.log ?? (() => {});
@@ -142,7 +173,10 @@ export async function voiceProject(id: string, o: VoiceOptions = {}): Promise<Vo
     o.onLine?.({ i: i + 1, total: lines.length, line: line.id, take });
   }
 
-  await call("/master", z.object({ version: z.literal(1) }).passthrough(), { outDir: paths.audioDir, lines: keys, ...(o.reference ? { reference: o.reference } : {}) });
+  // Voice effects: the editor's (audio/fx.json), plus the robot voice on every line Kagu speaks in a
+  // self-branding dialogue. Written back to fx.json so an edit re-assembles the track with the same effects.
+  const fx = speakerFx(paths.audioDir, lines);
+  await call("/master", z.object({ version: z.literal(1) }).passthrough(), { outDir: paths.audioDir, lines: keys.map((k) => (fx.lines[k.id] ? { ...k, fx: fx.lines[k.id] } : k)), ...(o.reference ? { reference: o.reference } : {}) });
 
   // voice.json is written by Python; zod is the judge of whether it is right.
   const voice = readVoice(id);

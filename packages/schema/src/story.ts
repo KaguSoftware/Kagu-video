@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ScriptFile } from "./script";
+import { Speaker, type ScriptFile } from "./script";
 
 /**
  * The story engine's formats (docs/PLAN.md sections 3 and 4).
@@ -56,17 +56,34 @@ export const Format = z.enum(["youtube", "reel"]);
  * How a story is told. `factual` decides the review: true stories are
  * fact-checked against the web, fiction is checked for internal consistency.
  */
+/**
+ * How a video is told. Two groups: "story" (the channel's narrated stories)
+ * and "brand" (self-branding: videos about Kagu, told as a dialogue between
+ * the talking Kagu mark and a client, with real screens of Kagu's work).
+ */
+export const NARRATIVE_GROUPS = {
+  story: { label: "Story", hint: "A narrated story for the channel: true, historical or made up." },
+  brand: { label: "Self-branding", hint: "Videos about Kagu: the Kagu mark talks with a client and shows the work." },
+} as const;
+export type NarrativeGroup = keyof typeof NARRATIVE_GROUPS;
+
 export const NARRATIVES = {
-  true_story: { label: "True story", factual: true, hint: "Something that really happened, told as a story. Every claim is fact-checked." },
-  history: { label: "History", factual: true, hint: "A moment from the past, with real people, places and dates." },
-  mystery: { label: "Mystery", factual: false, hint: "A puzzle opened early, clues laid fairly, answered late." },
-  thriller: { label: "Thriller", factual: false, hint: "A clock is ticking. Every loop makes it worse." },
-  horror: { label: "Horror", factual: false, hint: "Dread that builds; the worst thing is the thing you haven't seen yet." },
-  comedy: { label: "Comedy", factual: false, hint: "Escalating trouble, each fix making it funnier and worse." },
-  fable: { label: "Fable", factual: false, hint: "A simple world, a clear lesson, an ending that turns it." },
-  scifi: { label: "Sci-fi", factual: false, hint: "One strange rule of the world, followed to its end." },
-  adventure: { label: "Adventure", factual: false, hint: "A journey with a goal, obstacles and a reversal." },
-} as const satisfies Record<string, { label: string; factual: boolean; hint: string }>;
+  true_story: { group: "story", label: "True story", factual: true, hint: "Something that really happened, told as a story. Every claim is fact-checked." },
+  history: { group: "story", label: "History", factual: true, hint: "A moment from the past, with real people, places and dates." },
+  mystery: { group: "story", label: "Mystery", factual: false, hint: "A puzzle opened early, clues laid fairly, answered late." },
+  thriller: { group: "story", label: "Thriller", factual: false, hint: "A clock is ticking. Every loop makes it worse." },
+  horror: { group: "story", label: "Horror", factual: false, hint: "Dread that builds; the worst thing is the thing you haven't seen yet." },
+  comedy: { group: "story", label: "Comedy", factual: false, hint: "Escalating trouble, each fix making it funnier and worse." },
+  fable: { group: "story", label: "Fable", factual: false, hint: "A simple world, a clear lesson, an ending that turns it." },
+  scifi: { group: "story", label: "Sci-fi", factual: false, hint: "One strange rule of the world, followed to its end." },
+  adventure: { group: "story", label: "Adventure", factual: false, hint: "A journey with a goal, obstacles and a reversal." },
+  showcase: { group: "brand", label: "Project showcase", factual: false, hint: "A client asks for something, Kagu shows the real thing it built, in fast cuts. The ad." },
+  explainer: { group: "brand", label: "Explainer", factual: false, hint: "Kagu explains one tech idea to a client in plain words, with the work as proof." },
+  brand_story: { group: "brand", label: "Brand story", factual: false, hint: "Who Kagu is and how it works, told through one client's question." },
+} as const satisfies Record<string, { group: NarrativeGroup; label: string; factual: boolean; hint: string }>;
+
+/** Self-branding narratives are dialogues (speakers kagu and client) and may use showcase scenes. */
+export const isBrand = (n: NarrativeId) => NARRATIVES[n].group === "brand";
 
 export type NarrativeId = keyof typeof NARRATIVES;
 export const NarrativeId = z.enum(Object.keys(NARRATIVES) as [NarrativeId, ...NarrativeId[]], {
@@ -231,6 +248,7 @@ const lineFields = {
   text: z.string().trim().min(1).describe("Exactly what the narrator says. One breath, usually 4–18 words"),
   energy: Energy.describe("1 calm/hushed … 3 normal storytelling … 5 peak reveal (use 5 rarely)"),
   delivery: z.string().describe('A short performance note, e.g. "hushed, slow" or "deadpan"'),
+  speaker: Speaker.default("narrator").describe('Who says it: "narrator" in story videos; "kagu" or "client" in self-branding dialogues'),
   beats: z.array(Beat).describe("What this line does in its loop; [] for plain story"),
   plants: z.array(PlantId).describe("Plant ids this line shows; [] if none"),
   payoffs: z.array(PlantId).describe("Plant ids this line pays off; [] if none"),
@@ -298,7 +316,7 @@ export function allLines(n: { loops: readonly { lines: readonly ScriptLine[] }[]
 
 /** The locked narration as the voice step's script.json (packages/schema/src/script.ts). */
 export function narrationToScript(n: NarrationFile): ScriptFile {
-  return { version: 1, lines: allLines(n).map(({ id, text, energy, delivery }) => ({ id, text, energy, delivery })) };
+  return { version: 1, lines: allLines(n).map(({ id, text, energy, delivery, speaker }) => ({ id, text, energy, delivery, ...(speaker !== "narrator" ? { speaker } : {}) })) };
 }
 
 // ---------------------------------------------------------------- review (step 3, Claude ×2)

@@ -10,6 +10,7 @@ import { PROP_IMPL } from "../library/props";
 import { WeatherBack, WeatherFront } from "../library/weather";
 import { alive, blink } from "../rig/animate";
 import { Figure, type Attachment } from "../rig/Figure";
+import { KaguMascot, kaguAnchors } from "../rig/KaguMascot";
 import { lerpPose, type Pose } from "../rig/pose";
 import { bodyOf, sizeOf } from "../rig/look";
 import { solve, type Vec } from "../rig/skeleton";
@@ -96,6 +97,7 @@ function place(char: CharInScene, cast: CastMember, scene: Scene, frame: number,
 
 /** World-space position of a placed character's head and body centre. */
 export function anchors(p: Placed): { head: Vec; body: Vec } {
+  if (p.cast.style === "kagu") return kaguAnchors(p.x, p.groundY, p.facing, p.cast.scale);
   const j = solve(p.pose, p.breath, bodyOf(p.cast));
   const s = sizeOf(p.cast);
   const wx = (v: Vec) => p.x + p.facing * s * v.x;
@@ -148,6 +150,9 @@ export function Stage({ scene, placed, groundY, horizonY, wallY, tod, frame, xOf
         const attachments: Attachment[] = scene.props
           .filter((pr) => pr.attach?.startsWith(`${p.char.id}.`))
           .map((pr) => ({ point: pr.attach!.split(".")[1] as Attachment["point"], prop: pr.id }));
+        if (p.cast.style === "kagu") {
+          return <KaguMascot key={p.char.id} x={p.x} groundY={p.groundY} facing={p.facing} frame={frame} mouth={p.pose.mouth} blink={blink(frame, p.phase)} expr={def.face ?? p.char.expr} phase={p.phase} scale={p.cast.scale} silhouette={p.char.look === "silhouette"} />;
+        }
         return (
           <Figure
             key={p.char.id}
