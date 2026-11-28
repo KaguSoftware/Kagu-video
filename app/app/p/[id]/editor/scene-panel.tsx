@@ -90,7 +90,7 @@ export function ScenePanel({ t, scene, draft, setDraft, cast, busy, submit, rege
               const travels = (ACTIONS[c.action] as { travels?: boolean }).travels;
               return (
                 <fieldset key={c.id} className="min-w-0">
-                  <legend className="mb-2 flex items-center gap-2 text-sm font-semibold">
+                  <legend className="mb-2 flex items-center gap-2 text-sm font-medium">
                     <span aria-hidden className="size-2.5 rounded-full" style={{ background: cast[c.id]?.color ?? "var(--color-edge)" }} />
                     {cast[c.id]?.name ?? c.id}
                   </legend>
@@ -102,10 +102,10 @@ export function ScenePanel({ t, scene, draft, setDraft, cast, busy, submit, rege
                       <LibrarySelect label="Walks to" value={c.to} options={POSITIONS} none="stays put" onChange={(v) => setChar(i, { to: v })} changed={before?.to !== c.to} />
                     ) : (
                       <div className="min-w-0">
-                        <span className="text-xs font-semibold text-muted">Faces</span>
+                        <span className="text-xs font-medium text-muted">Faces</span>
                         <div className="mt-1 flex h-8 rounded-md ring-1 ring-inset ring-edge" role="radiogroup" aria-label={`${cast[c.id]?.name ?? c.id} faces`}>
                           {([undefined, "left", "right"] as const).map((f) => (
-                            <button key={f ?? "auto"} type="button" role="radio" aria-checked={c.facing === f} onClick={() => setChar(i, { facing: f })} className={`flex-1 rounded-md text-xs font-semibold ${c.facing === f ? "bg-lifted text-text" : "text-muted hover:text-text"}`}>
+                            <button key={f ?? "auto"} type="button" role="radio" aria-checked={c.facing === f} onClick={() => setChar(i, { facing: f })} className={`flex-1 rounded-md text-xs font-medium ${c.facing === f ? "bg-lifted text-text" : "text-muted hover:text-text"}`}>
                               {f ?? "auto"}
                             </button>
                           ))}
@@ -164,7 +164,7 @@ function PropsEditor({ draft, cast, onChange, changed }: { draft: Scene; cast: R
         <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
           <LibrarySelect label="Add a prop" value={adding} options={PROPS} none="choose…" onChange={setAdding} />
           <div className="min-w-0">
-            <label className="text-xs font-semibold text-muted" htmlFor="prop-where">
+            <label className="text-xs font-medium text-muted" htmlFor="prop-where">
               Where
             </label>
             <select id="prop-where" value={where} onChange={(e) => setWhere(e.target.value)} className="mt-1 h-8 w-full truncate rounded-md bg-room pl-2 pr-7 text-sm ring-1 ring-inset ring-edge focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
@@ -224,7 +224,7 @@ function OverlaysEditor({ draft, onChange, changed }: { draft: Scene; onChange: 
         <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
           <LibrarySelect label="Add" value={style} options={OVERLAYS} none="choose…" onChange={setStyle} />
           <div className="min-w-0">
-            <label htmlFor="ov-text" className="text-xs font-semibold text-muted">
+            <label htmlFor="ov-text" className="text-xs font-medium text-muted">
               {style === "counter" ? "Counts to" : "Text"}
             </label>
             <input id="ov-text" value={text} onChange={(e) => setText(e.target.value)} inputMode={style === "counter" ? "decimal" : "text"} maxLength={40} className={`${textField} mt-1 h-8 py-0`} />
@@ -266,7 +266,7 @@ function Regenerate({ scene, busy, regenerate, options, optionPreview, setOption
         <div className="flex items-center gap-2">
           <div role="radiogroup" aria-label="How many versions" className="flex h-8 rounded-md ring-1 ring-inset ring-edge">
             {([2, 3] as const).map((n) => (
-              <button key={n} type="button" role="radio" aria-checked={count === n} onClick={() => setCount(n)} className={`w-9 rounded-md text-xs font-semibold tabular ${count === n ? "bg-lifted text-text" : "text-muted hover:text-text"}`}>
+              <button key={n} type="button" role="radio" aria-checked={count === n} onClick={() => setCount(n)} className={`w-9 rounded-md text-xs font-medium tabular ${count === n ? "bg-lifted text-text" : "text-muted hover:text-text"}`}>
                 {n}
               </button>
             ))}
@@ -284,7 +284,7 @@ function Regenerate({ scene, busy, regenerate, options, optionPreview, setOption
             return (
               <li key={i} className={`rounded-md p-3 ring-1 ring-inset ${on ? "bg-lifted ring-accent" : "ring-hairline"}`}>
                 <p className="text-sm">
-                  <span className="mr-1.5 font-semibold tabular">{i + 1}.</span>
+                  <span className="mr-1.5 font-medium tabular">{i + 1}.</span>
                   {o.why}
                 </p>
                 {w && (
@@ -356,7 +356,7 @@ function Arrange({ t, scene, busy, submit, deleteAsk }: Pick<Props, "t" | "scene
         </button>
       ) : (
         <div ref={box} role="group" aria-label={`Delete ${scene.id}`} className="mt-3 space-y-2 rounded-md bg-danger-wash/60 p-3 ring-1 ring-inset ring-danger/40">
-          <p className="text-sm font-semibold">Delete {scene.id}: what happens to its narration?</p>
+          <p className="text-sm font-medium">Delete {scene.id}: what happens to its narration?</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" autoFocus onClick={() => void submit([{ op: "scene.delete", scene: scene.id, lines: "merge" }], `${scene.id} deleted (lines kept)`).then(() => setConfirm(false))} className={small.secondary}>
               Keep the lines, drop the picture

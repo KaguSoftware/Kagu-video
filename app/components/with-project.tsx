@@ -38,7 +38,7 @@ export function useLoaded<T>(fetcher: () => Promise<Loaded<T>>, deps: unknown[])
 export function PageSkeleton() {
   const hosted = useHosted();
   return (
-    <div className="mx-auto max-w-6xl animate-[appear_200ms_300ms_both] px-6 pb-24 pt-12" role="status" aria-label="Loading">
+    <div className="mx-auto max-w-[1240px] animate-[appear_200ms_300ms_both] px-6 pb-24 pt-12" role="status" aria-label="Loading">
       <div className="h-3 w-24 rounded bg-lifted motion-safe:animate-pulse" />
       <div className="mt-4 h-8 w-80 max-w-full rounded bg-lifted motion-safe:animate-pulse" />
       <div className="mt-12 space-y-3">

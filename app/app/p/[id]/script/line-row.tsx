@@ -48,7 +48,7 @@ export const LineRow = memo(function LineRow({ line, locked, scriptLocked, selec
           onClick={(e) => onSelect(line.id, e)}
           aria-pressed={selected}
           aria-label={`${selected ? "Deselect" : "Select"} line ${line.id}`}
-          className={`tabular min-h-6 min-w-9 select-none rounded px-1 text-left text-xs font-semibold leading-5 ${selected ? "text-ink" : "text-ink-muted hover:text-ink"}`}
+          className={`tabular min-h-6 min-w-9 select-none rounded px-1 text-left text-xs font-medium leading-5 ${selected ? "text-ink" : "text-ink-muted hover:text-ink"}`}
         >
           {line.id}
         </button>
@@ -77,9 +77,21 @@ export const LineRow = memo(function LineRow({ line, locked, scriptLocked, selec
             } else if (e.key === "Enter") e.preventDefault();
             else if (e.key === "Escape") (e.target as HTMLTextAreaElement).blur();
           }}
-          className={`block w-full resize-none bg-transparent text-script outline-none [field-sizing:content] ${ro ? "cursor-default text-ink/80" : "text-ink"} ${line.beats.includes("headfake") ? "font-semibold" : ""}`}
+          className={`block w-full resize-none bg-transparent text-script outline-none [field-sizing:content] ${ro ? "cursor-default text-ink/80" : "text-ink"} ${line.beats.includes("headfake") ? "font-medium" : ""}`}
         />
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
+          {/* self-branding dialogues: who says the line (Kagu gets the robot voice); click to swap */}
+          {line.speaker !== "narrator" && (
+            <button
+              type="button"
+              disabled={ro}
+              onClick={() => onChange(line.id, { speaker: line.speaker === "kagu" ? "client" : "kagu" })}
+              aria-label={`${line.id} is said by ${line.speaker === "kagu" ? "Kagu" : "the client"}${ro ? "" : "; switch speaker"}`}
+              className={`chip !py-0 ${line.speaker === "kagu" ? "!border-ink !text-ink" : ""} ${ro ? "cursor-default" : "hover:!border-ink-muted"}`}
+            >
+              {line.speaker === "kagu" ? "Kagu" : "Client"}
+            </button>
+          )}
           <label className="inline-flex items-center gap-1">
             <span className="sr-only">Delivery for {line.id}</span>
             <input

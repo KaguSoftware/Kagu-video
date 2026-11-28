@@ -72,7 +72,7 @@ export function LinePanel({ t, line, script, word, setWord, busy, submit, sfx, l
             </button>
           </div>
           <div>
-            <label htmlFor="line-delivery" className="text-xs font-semibold text-muted">
+            <label htmlFor="line-delivery" className="text-xs font-medium text-muted">
               Delivery
             </label>
             <input id="line-delivery" value={delivery} onChange={(e) => setDelivery(e.target.value)} maxLength={120} placeholder="hushed, then a beat before the last word" className={`${textField} mt-1 h-8 py-0`} />
@@ -163,7 +163,7 @@ function FxChoice({ current, busy, onPick, label }: { current: FxPreset | undefi
               disabled={busy || on}
               onClick={() => onPick(p)}
               title={p === "none" ? "No effect" : FX_PRESETS[p]}
-              className={`h-7 rounded-full px-2.5 text-xs font-semibold transition-colors duration-150 disabled:cursor-default ${on ? "bg-text text-room" : "text-muted ring-1 ring-inset ring-edge hover:bg-lifted hover:text-text disabled:opacity-50"}`}
+              className={`h-7 rounded-full px-2.5 text-xs font-medium transition-colors duration-150 disabled:cursor-default ${on ? "bg-text text-room" : "text-muted ring-1 ring-inset ring-edge hover:bg-lifted hover:text-text disabled:opacity-50"}`}
             >
               {nice(p)}
             </button>
@@ -184,14 +184,14 @@ function WordTools({ t, line, word, sceneId, busy, submit, sfx, loadSfx }: Commo
   return (
     <div className="mt-4 space-y-4 rounded-md bg-room p-3 ring-1 ring-inset ring-hairline">
       <p className="text-sm">
-        <span className="font-semibold">“{w.text}”</span> <span className="text-faint tabular">word {word + 1} · {timecode(Math.round(w.start * t.fps), t.fps)} · {ref}</span>
+        <span className="font-medium">“{w.text}”</span> <span className="text-faint tabular">word {word + 1} · {timecode(Math.round(w.start * t.fps), t.fps)} · {ref}</span>
       </p>
       <div>
-        <h4 className="mb-2 text-xs font-semibold text-muted">Voice effect on this word</h4>
+        <h4 className="mb-2 text-xs font-medium text-muted">Voice effect on this word</h4>
         <FxChoice label={`Voice effect on “${w.text}”`} current={fx} busy={busy} onPick={(p) => void submit([{ op: "fx", line: line.id, word, preset: p }], p === "none" ? `${ref}: no voice effect` : `“${w.text}” (${ref}): ${nice(p)}`)} />
       </div>
       <div>
-        <h4 className="mb-2 text-xs font-semibold text-muted">Sound effects on this word</h4>
+        <h4 className="mb-2 text-xs font-medium text-muted">Sound effects on this word</h4>
         {here.length > 0 && (
           <ul className="mb-2 space-y-1">
             {here.map((s) => (
@@ -248,7 +248,7 @@ export function SfxPicker({ sfx, loadSfx, busy, onAdd, action = "Add" }: { sfx: 
               {playing === e.tag ? <Pause aria-hidden size={12} /> : <Play aria-hidden size={12} />}
             </button>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold">{nice(e.tag)}</span>
+              <span className="block truncate text-sm font-medium">{nice(e.tag)}</span>
               <span className="block truncate text-xs text-faint">
                 {e.description} · {e.duration.toFixed(1)} s
               </span>

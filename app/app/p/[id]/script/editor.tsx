@@ -15,6 +15,7 @@ import { TONES } from "@/lib/tones";
 import { useProject } from "@/lib/use-project";
 import { CommentBlock } from "./comment-block";
 import { LineRow } from "./line-row";
+import { Label } from "@/components/brand";
 
 type Save = { state: "saved" | "dirty" | "saving" | "error"; message?: string };
 const Saved = z.object({ narration: NarrationFile }).loose();
@@ -220,8 +221,8 @@ export function ScriptEditor({ initial }: { initial: ProjectDetail }) {
     <div className="mx-auto max-w-[1440px] px-6 pb-40 pt-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <Link href={`/p/${p.id}`} className="eyebrow text-faint hover:text-muted">← {p.title ?? p.id}</Link>
-          <h1 className="title-card mt-1 text-title">Script</h1>
+          <Label n={4}>Script · Your call</Label>
+          <h1 className="title-card mt-1 text-title">The script</h1>
         </div>
         <p className="text-sm text-muted" aria-live="polite">
           {save.state === "saved" && "All changes saved"}
@@ -232,7 +233,7 @@ export function ScriptEditor({ initial }: { initial: ProjectDetail }) {
       </div>
 
       {(active.length > 0 || lastFinished?.status === "failed" || error) && (
-        <div className="sticky top-14 z-20 -mx-6 mt-4 space-y-3 border-b border-hairline bg-room/95 px-6 py-3 backdrop-blur-[2px]">
+        <div className="sticky top-[68px] z-20 -mx-6 mt-4 space-y-3 border-b border-hairline bg-room/95 px-6 py-3 backdrop-blur-[2px]">
           <JobProgress jobs={active} onCancel={cancel} />
           {!active.length && <JobError job={lastFinished} />}
           {error && <p role="alert" className="whitespace-pre-wrap text-sm text-danger">{error}</p>}
@@ -245,7 +246,7 @@ export function ScriptEditor({ initial }: { initial: ProjectDetail }) {
           {scriptLocked && (
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md bg-ok-tint px-4 py-3 text-sm">
               <p className="text-ink">
-                <span className="font-semibold text-ok-ink">✓ Locked</span> {new Date(draft.lockedAt!).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}. <span className="text-ink-muted">script.json is ready for the voice:</span>{" "}
+                <span className="font-medium text-ok-ink">✓ Locked</span> {new Date(draft.lockedAt!).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}. <span className="text-ink-muted">script.json is ready for the voice:</span>{" "}
                 <code className="rounded bg-paper px-1.5 py-0.5 font-mono text-xs">pnpm voice {p.id}</code>
               </p>
               <button type="button" onClick={unlock} disabled={busy} className={paperButton.secondary}>Unlock to edit</button>
@@ -260,11 +261,11 @@ export function ScriptEditor({ initial }: { initial: ProjectDetail }) {
                 <header className="mb-2 grid grid-cols-[4.25rem_minmax(0,1fr)_auto] gap-x-3 border-b border-paper-edge px-2 pb-2">
                   <h2 id={`h-${loop.id}`} className="tabular pt-0.5 text-sm font-bold text-ink">{loop.id}</h2>
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-ink">{plan?.title}</p>
+                    <p className="text-sm font-medium text-ink">{plan?.title}</p>
                     {plan && <p className="mt-0.5 text-xs text-ink-muted">Asks: {plan.question}</p>}
                   </div>
                   {stats && (
-                    <p className={`tabular pt-0.5 text-xs ${over ? "font-semibold text-danger-ink" : "text-ink-muted"}`}>
+                    <p className={`tabular pt-0.5 text-xs ${over ? "font-medium text-danger-ink" : "text-ink-muted"}`}>
                       {stats.words}/{stats.budget}w · {clock(stats.seconds)}
                     </p>
                   )}
@@ -288,7 +289,7 @@ export function ScriptEditor({ initial }: { initial: ProjectDetail }) {
                     ))}
                     {pending && pendingAnchor === line.id && (
                       <div role="status" className="my-2 ml-[4.75rem] mr-2 overflow-hidden rounded-md bg-paper-shade px-4 py-3 ring-1 ring-inset ring-paper-edge">
-                        <p className="text-xs font-semibold text-ink">↻ Claude is rewriting {pending.lineIds.join(", ")}</p>
+                        <p className="text-xs font-medium text-ink">↻ Claude is rewriting {pending.lineIds.join(", ")}</p>
                         <p className="mt-0.5 text-sm text-ink-muted">“{pending.direction}”</p>
                         <div className="mt-2.5 h-0.5 overflow-hidden rounded-full bg-paper-edge" aria-hidden>
                           <div className="h-full w-2/5 rounded-full bg-ink/60" style={{ animation: "sweep 1.8s var(--ease-out-quart) infinite" }} />
@@ -303,10 +304,10 @@ export function ScriptEditor({ initial }: { initial: ProjectDetail }) {
         </article>
 
         {/* ---------------- the rail */}
-        <aside aria-label="Checks and review" className="space-y-8 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pr-1">
+        <aside aria-label="Checks and review" className="space-y-8 lg:sticky lg:top-[84px] lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto lg:pr-1">
           <section aria-labelledby="graph-h">
             <div className="flex items-baseline justify-between">
-              <h2 id="graph-h" className="eyebrow text-faint">Tension</h2>
+              <h2 id="graph-h" className="eyebrow text-muted">Tension</h2>
               <span className="tabular text-xs text-faint">{clock(report.seconds)}</span>
             </div>
             <div className="mt-2 rounded-md bg-raised px-3 pb-2 pt-4">
@@ -315,9 +316,9 @@ export function ScriptEditor({ initial }: { initial: ProjectDetail }) {
           </section>
 
           <section aria-labelledby="budget-h">
-            <h2 id="budget-h" className="eyebrow text-faint">Word budget</h2>
+            <h2 id="budget-h" className="eyebrow text-muted">Word budget</h2>
             <p className="tabular mt-2 text-sm">
-              <span className={report.words > report.budget * 1.05 ? "font-semibold text-danger" : "text-text"}>{report.words.toLocaleString("en-GB")}</span>
+              <span className={report.words > report.budget * 1.05 ? "font-medium text-danger" : "text-text"}>{report.words.toLocaleString("en-GB")}</span>
               <span className="text-muted"> / {report.budget.toLocaleString("en-GB")} words</span>
             </p>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-lifted" aria-hidden>
@@ -328,7 +329,7 @@ export function ScriptEditor({ initial }: { initial: ProjectDetail }) {
                 const over = l.words > l.budget * 1.1;
                 return (
                   <li key={l.loopId}>
-                    <button type="button" onClick={() => jump([`${l.loopId}.1`])} className={`hover:text-text ${over ? "font-semibold text-danger" : "text-muted"}`}>
+                    <button type="button" onClick={() => jump([`${l.loopId}.1`])} className={`hover:text-text ${over ? "font-medium text-danger" : "text-muted"}`}>
                       {l.loopId} {l.words}/{l.budget}{over ? " ▲" : ""}
                     </button>
                   </li>
@@ -338,7 +339,7 @@ export function ScriptEditor({ initial }: { initial: ProjectDetail }) {
           </section>
 
           <section aria-labelledby="checks-h">
-            <h2 id="checks-h" className="eyebrow text-faint">Loop checks</h2>
+            <h2 id="checks-h" className="eyebrow text-muted">Loop checks</h2>
             {!report.findings.length && <p className="mt-2 text-sm text-ok">✓ Every loop has stakes, a question, a fair head fake and a rehook, and no gap over 20 s.</p>}
             <ul className="mt-2 space-y-1.5">
               {[...errors, ...warnings].map((f, i) => (
@@ -354,7 +355,7 @@ export function ScriptEditor({ initial }: { initial: ProjectDetail }) {
           </section>
 
           <section aria-labelledby="review-h">
-            <h2 id="review-h" className="eyebrow text-faint">Review</h2>
+            <h2 id="review-h" className="eyebrow text-muted">Review</h2>
             {p.history.length ? <ReviewScores history={p.history} compact /> : <p className="mt-2 text-sm text-muted">The fact-checker and the critic haven't read this yet.</p>}
             {!scriptLocked && (
               <div className="mt-3 flex flex-wrap gap-2">
@@ -371,7 +372,7 @@ export function ScriptEditor({ initial }: { initial: ProjectDetail }) {
           </section>
 
           <section aria-labelledby="lock-h" className="border-t border-hairline pt-6">
-            <h2 id="lock-h" className="eyebrow text-faint">Lock</h2>
+            <h2 id="lock-h" className="eyebrow text-muted">Lock</h2>
             {scriptLocked ? (
               <p className="mt-2 text-sm text-muted">Locked lines are never rewritten. Unlock on the page to edit.</p>
             ) : (
@@ -398,7 +399,7 @@ export function ScriptEditor({ initial }: { initial: ProjectDetail }) {
       {selectedIds.length > 0 && !scriptLocked && (
         <div role="toolbar" aria-label="Selected lines" className="fixed inset-x-0 bottom-4 z-40 mx-auto w-[min(60rem,calc(100%-2rem))] rounded-lg bg-lifted px-4 py-3 shadow-2xl ring-1 ring-edge/60">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-            <p className="tabular text-sm font-semibold text-text">
+            <p className="tabular text-sm font-medium text-text">
               {selectedIds.length} line{selectedIds.length > 1 ? "s" : ""} <span className="font-normal text-muted">{selectedIds.length > 3 ? `${selectedIds[0]}–${selectedIds.at(-1)}` : selectedIds.join(", ")}</span>
             </p>
             <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Tone">

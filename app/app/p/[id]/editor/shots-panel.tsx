@@ -51,7 +51,7 @@ export function ShotsPanel({ id, state, selected, busy, jump, write, regenerate,
           For a moment the library can&apos;t land on a spoken word, Claude writes one shot for one scene. It is checked on its own before it is used, and if any check fails the library scene is drawn and the video still renders.
         </p>
         <p className="mt-2 text-sm">
-          <span className="tabular font-semibold">{state.live} of {state.max}</span> <span className="text-muted">shots in the video</span>
+          <span className="tabular font-medium">{state.live} of {state.max}</span> <span className="text-muted">shots in the video</span>
         </p>
       </div>
 
@@ -82,7 +82,7 @@ export function ShotsPanel({ id, state, selected, busy, jump, write, regenerate,
       {state.log.length > 0 && (
         <Section title={`Why shots fell back · ${state.log.filter((l) => l.event === "fallback").length}`}>
           <details className="group">
-            <summary className="cursor-pointer text-sm font-semibold text-muted transition-colors duration-150 hover:text-text">Show the log</summary>
+            <summary className="cursor-pointer text-sm font-medium text-muted transition-colors duration-150 hover:text-text">Show the log</summary>
             <ol className="mt-3 space-y-2" aria-label="Custom shot log, newest first">
               {state.log.map((l, i) => (
                 <li key={i} className="text-xs">
@@ -110,7 +110,7 @@ function Offer({ offer, disabled, write, jump }: { offer: Suggestion; disabled: 
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-sm">
-            <button type="button" onClick={() => jump(offer.scene)} className="tabular font-semibold underline decoration-hairline underline-offset-4 transition-colors duration-150 hover:decoration-text focus-visible:outline-2 focus-visible:outline-accent">{offer.scene}</button>
+            <button type="button" onClick={() => jump(offer.scene)} className="tabular font-medium underline decoration-hairline underline-offset-4 transition-colors duration-150 hover:decoration-text focus-visible:outline-2 focus-visible:outline-accent">{offer.scene}</button>
             <span className="tabular text-faint"> · {offer.seconds.toFixed(1)} s</span>
           </p>
           <p className="mt-0.5 text-xs text-muted">{offer.why}{offer.revealAt ? `, lands on ${offer.revealAt}` : ""}</p>
@@ -125,7 +125,7 @@ function Offer({ offer, disabled, write, jump }: { offer: Suggestion; disabled: 
             if (await write(offer.scene, note.trim())) (setOpen(false), setNote(""));
           }}
         >
-          <label htmlFor={field} className="text-xs font-semibold text-muted">A note for Claude (optional)</label>
+          <label htmlFor={field} className="text-xs font-medium text-muted">A note for Claude (optional)</label>
           <textarea id={field} value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="e.g. the button should light on the word thirteen" className={`${textField} resize-none`} />
           <div className="flex gap-2">
             <button type="submit" disabled={disabled} className={small.primary}>Write the shot</button>
@@ -148,14 +148,14 @@ function Shot({ id, shot, busy, jump, regenerate, recheck, verdict, room }: { id
     <article className="py-4" aria-label={`${shot.id} on ${shot.sceneId}: ${word}`}>
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h4 className="text-sm font-semibold [overflow-wrap:anywhere]">{shot.title}</h4>
+          <h4 className="text-sm font-medium [overflow-wrap:anywhere]">{shot.title}</h4>
           <p className="mt-0.5 text-xs text-faint">
             <span className="tabular">{shot.id}</span> on{" "}
-            <button type="button" onClick={() => jump(shot.sceneId)} className="tabular font-semibold text-muted underline decoration-hairline underline-offset-4 hover:text-text hover:decoration-text focus-visible:outline-2 focus-visible:outline-accent">{shot.sceneId}</button>
+            <button type="button" onClick={() => jump(shot.sceneId)} className="tabular font-medium text-muted underline decoration-hairline underline-offset-4 hover:text-text hover:decoration-text focus-visible:outline-2 focus-visible:outline-accent">{shot.sceneId}</button>
             {" "}· {shot.model} · {ago(shot.updatedAt)}
           </p>
         </div>
-        <p className={`flex shrink-0 items-center gap-1.5 text-xs font-semibold ${tone}`}>
+        <p className={`flex shrink-0 items-center gap-1.5 text-xs font-medium ${tone}`}>
           <Icon aria-hidden size={14} /> {word}
         </p>
       </header>
@@ -164,7 +164,7 @@ function Shot({ id, shot, busy, jump, regenerate, recheck, verdict, room }: { id
 
       {reason && shot.status !== "accepted" && shot.status !== "verified" && (
         <div role={shot.status === "failed" ? "alert" : undefined} className="mt-3 rounded-md bg-room px-3 py-2.5 ring-1 ring-inset ring-hairline">
-          <p className="text-sm font-semibold">{reason.kind ? FAILURE[reason.kind as FailureKind] : "Reverted"}</p>
+          <p className="text-sm font-medium">{reason.kind ? FAILURE[reason.kind as FailureKind] : "Reverted"}</p>
           <p className="mt-1 text-sm text-muted [overflow-wrap:anywhere]">
             {shot.status === "failed" ? <>The library scene {shot.sceneId} is drawn instead. </> : null}
             {sentence(reason.text.split("\n")[0] ?? "")}
@@ -176,7 +176,7 @@ function Shot({ id, shot, busy, jump, regenerate, recheck, verdict, room }: { id
         <ul className="mt-3 space-y-1" aria-label="Words the shot reacts to">
           {shot.timing.map((t) => (
             <li key={t.at} className="flex gap-2 text-xs">
-              <span className="tabular w-14 shrink-0 font-semibold text-muted">{t.at}</span>
+              <span className="tabular w-14 shrink-0 font-medium text-muted">{t.at}</span>
               <span className="text-muted">{t.does}</span>
             </li>
           ))}
@@ -208,7 +208,7 @@ function Shot({ id, shot, busy, jump, regenerate, recheck, verdict, room }: { id
             if (await regenerate(shot.id, note.trim())) (setRedo(false), setNote(""));
           }}
         >
-          <label htmlFor={field} className="text-xs font-semibold text-muted">What should change?</label>
+          <label htmlFor={field} className="text-xs font-medium text-muted">What should change?</label>
           <textarea id={field} autoFocus value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="e.g. slower build, and the light should pulse after the word" className={`${textField} resize-none`} />
           <p className="text-xs text-faint">A new version is checked like a new shot. If it fails, {shot.live ? "this one stays." : "nothing changes."}</p>
           <div className="flex gap-2">
@@ -237,10 +237,10 @@ function Stills({ id, shot }: { id: string; shot: ShotRow }) {
   return (
     <figure className="mt-3">
       <div className="flex items-center justify-between gap-3">
-        <figcaption className="text-xs font-semibold text-muted">{shot.status === "failed" ? "Frames drawn before it failed" : "Drawn alone"}</figcaption>
+        <figcaption className="text-xs font-medium text-muted">{shot.status === "failed" ? "Frames drawn before it failed" : "Drawn alone"}</figcaption>
         <div role="radiogroup" aria-label="Frame" className="flex rounded-md ring-1 ring-inset ring-edge">
           {(["landscape", "portrait"] as const).map((k) => (
-            <button key={k} type="button" role="radio" aria-checked={frame === k} onClick={() => setFrame(k)} className={`h-7 px-2.5 text-xs font-semibold transition-colors duration-150 first:rounded-l-md last:rounded-r-md ${frame === k ? "bg-lifted text-text" : "text-muted hover:text-text"}`}>
+            <button key={k} type="button" role="radio" aria-checked={frame === k} onClick={() => setFrame(k)} className={`h-7 px-2.5 text-xs font-medium transition-colors duration-150 first:rounded-l-md last:rounded-r-md ${frame === k ? "bg-lifted text-text" : "text-muted hover:text-text"}`}>
               {k === "landscape" ? "16:9" : "9:16"}
             </button>
           ))}
@@ -254,7 +254,7 @@ function Stills({ id, shot }: { id: string; shot: ShotRow }) {
       <div role="radiogroup" aria-labelledby={group} className="mt-2 flex flex-wrap gap-1.5">
         <span id={group} className="sr-only">Frame of the shot</span>
         {list.map((s, i) => (
-          <button key={s} type="button" role="radio" aria-checked={i === at} onClick={() => setAt(i)} aria-label={`Frame ${frameOf(s)}`} className={`tabular h-6 rounded-sm px-1.5 text-xs transition-colors duration-150 ${i === at ? "bg-lifted font-semibold text-text ring-1 ring-inset ring-edge" : "text-faint hover:bg-lifted hover:text-text"}`}>
+          <button key={s} type="button" role="radio" aria-checked={i === at} onClick={() => setAt(i)} aria-label={`Frame ${frameOf(s)}`} className={`tabular h-6 rounded-sm px-1.5 text-xs transition-colors duration-150 ${i === at ? "bg-lifted font-medium text-text ring-1 ring-inset ring-edge" : "text-faint hover:bg-lifted hover:text-text"}`}>
             {frameOf(s)}
           </button>
         ))}

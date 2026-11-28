@@ -7,6 +7,7 @@ import { JobError, JobProgress } from "@/components/job-progress";
 import { ReviewScores } from "@/components/review-scores";
 import { TensionGraph } from "@/components/tension-graph";
 import { button } from "@/components/ui";
+import { Label, RiseTitle } from "@/components/brand";
 import { UsageLine } from "@/components/usage-line";
 import { call, JobResponse, type ProjectDetail } from "@/lib/api";
 import { minutesLabel } from "@/lib/format";
@@ -40,22 +41,24 @@ export function ProjectView({ initial }: { initial: ProjectDetail }) {
   const cancel = (job: { id: string }) => void call(`/jobs/${job.id}/cancel`, JobResponse, { body: {} }).catch(() => {});
 
   return (
-    <div className="mx-auto max-w-6xl px-6 pb-24 pt-12">
+    <div className="mx-auto max-w-[1240px] px-6 pb-24 pt-12">
       <header className="max-w-3xl">
-        <p className="eyebrow text-faint">
-          {NARRATIVES[p.brief.narrative].label} · {p.brief.format === "reel" ? "Reel" : "YouTube"} · {minutesLabel(p.brief.minutes)} · {p.budget.toLocaleString("en-GB")} words · {p.brief.factual ? "fact-checked" : "fiction"}
-        </p>
+        <Label n={2}>
+          Story · {NARRATIVES[p.brief.narrative].label} · {p.brief.format === "reel" ? "Reel" : "YouTube"} · {minutesLabel(p.brief.minutes)} · {p.budget.toLocaleString("en-GB")} words · {p.brief.factual ? "fact-checked" : "fiction"}
+        </Label>
         {p.pick ? (
           <>
-            <h1 className="title-card mt-3 text-marquee">{p.pick.option.title}</h1>
-            <p className="mt-4 text-lg text-muted">{p.pick.option.logline}</p>
+            <RiseTitle key={p.pick.option.title} text={p.pick.option.title} className="mt-3 text-marquee" />
+            <p className="mt-3 max-w-[60ch] text-lg leading-relaxed text-muted">{p.pick.option.logline}</p>
           </>
         ) : (
-          <h1 className="mt-3 text-title font-semibold leading-tight text-text">{p.brief.sentence}</h1>
+          <p className="title-card mt-3 text-title text-muted">
+            <span className="sr-only">The sentence: </span>{p.brief.sentence}
+          </p>
         )}
       </header>
 
-      <div className={`${active.length || error || lastFinished?.status === "failed" ? "sticky top-14 z-20 -mx-6 border-b border-hairline bg-room/95 px-6 py-3 backdrop-blur-[2px]" : ""} mt-8 space-y-4`}>
+      <div className={`${active.length || error || lastFinished?.status === "failed" ? "sticky top-[68px] z-20 -mx-6 border-b border-hairline bg-room/95 px-6 py-3 backdrop-blur-[2px]" : ""} mt-8 space-y-4`}>
         <JobProgress jobs={active} onCancel={cancel} />
         {!active.length && <JobError job={lastFinished} />}
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
@@ -65,32 +68,32 @@ export function ProjectView({ initial }: { initial: ProjectDetail }) {
       {p.options && !p.pick && (
         <section aria-labelledby="options-h" className="mt-12">
           <div className="flex items-baseline justify-between gap-6">
-            <h2 id="options-h" className="text-lg font-semibold">Three ways to tell it. Pick one.</h2>
+            <h2 id="options-h" className="font-serif text-[1.75rem] leading-tight tracking-[-0.015em] text-text">Three ways to tell it. Pick one.</h2>
             <button type="button" onClick={() => act(`/projects/${p.id}/options`, { force: true })} disabled={active.length > 0} className={button.quiet}>
               Write three new ones
             </button>
           </div>
-          <ol className="mt-6 grid gap-px overflow-hidden rounded-lg bg-hairline ring-1 ring-hairline lg:grid-cols-3">
+          <ol className="mt-6 grid gap-4 lg:grid-cols-3">
             {p.options.options.map((o) => (
-              <li key={o.id} className="flex flex-col bg-room p-6">
-                <p className="eyebrow text-faint">Option {o.id}</p>
-                <h3 className="title-card mt-2 text-[1.75rem] leading-[1.9rem] text-text">{o.title}</h3>
+              <li key={o.id} className="flex flex-col rounded-xl border border-hairline bg-raised p-7 transition-[border-color] duration-300 hover:border-line-strong">
+                <p className="eyebrow text-muted"><span className="text-text">{o.id}</span> / Option</p>
+                <h3 className="title-card mt-2 text-[1.875rem] leading-[1.08] text-text">{o.title}</h3>
                 <p className="mt-4 text-[0.9375rem] leading-relaxed text-muted">{o.logline}</p>
                 <dl className="mt-6 space-y-4 text-sm">
                   <div>
-                    <dt className="eyebrow text-faint">Stakes · {STAKES[o.stakes.type]}</dt>
+                    <dt className="eyebrow text-muted">Stakes · {STAKES[o.stakes.type]}</dt>
                     <dd className="mt-1 text-text">{o.stakes.text}</dd>
                   </div>
                   <div>
-                    <dt className="eyebrow text-faint">The big question</dt>
-                    <dd className="mt-1 font-semibold text-text">{o.question}</dd>
+                    <dt className="eyebrow text-muted">The big question</dt>
+                    <dd className="mt-1 font-medium text-text">{o.question}</dd>
                   </div>
                   <div>
-                    <dt className="eyebrow text-faint">Viewers expect</dt>
+                    <dt className="eyebrow text-muted">Viewers expect</dt>
                     <dd className="mt-1 text-muted">{o.endingTwist.expected}</dd>
                   </div>
                   <div>
-                    <dt className="eyebrow text-faint">They get</dt>
+                    <dt className="eyebrow text-muted">They get</dt>
                     <dd className="mt-1 text-text">{o.endingTwist.actual}</dd>
                   </div>
                 </dl>
@@ -113,7 +116,7 @@ export function ProjectView({ initial }: { initial: ProjectDetail }) {
           <section aria-labelledby="shape-h" className="mt-14">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h2 id="shape-h" className="text-lg font-semibold">The shape of it</h2>
+                <h2 id="shape-h" className="font-serif text-[1.75rem] leading-tight tracking-[-0.015em] text-text">The shape of it</h2>
                 <p className="mt-1 text-sm text-muted">
                   <span className="tabular">{report.words.toLocaleString("en-GB")}</span> of {report.budget.toLocaleString("en-GB")} words ·{" "}
                   {report.ok ? <span className="text-ok">✓ loop checks pass</span> : <span className="text-danger">✗ {report.errors} loop check{report.errors > 1 ? "s" : ""} failing</span>}
@@ -135,10 +138,10 @@ export function ProjectView({ initial }: { initial: ProjectDetail }) {
           </section>
 
           <section aria-labelledby="loops-h" className="mt-14">
-            <h2 id="loops-h" className="text-lg font-semibold">Loop map</h2>
+            <h2 id="loops-h" className="font-serif text-[1.75rem] leading-tight tracking-[-0.015em] text-text">Loop map</h2>
             <dl className="mt-3 grid max-w-3xl gap-x-6 gap-y-1.5 text-sm sm:grid-cols-[7rem_1fr]">
               <dt className="eyebrow pt-0.5 text-faint">Master asks</dt>
-              <dd className="font-semibold text-text">{p.loopmap.master.question}</dd>
+              <dd className="font-medium text-text">{p.loopmap.master.question}</dd>
               <dt className="eyebrow pt-0.5 text-faint">Viewers expect</dt>
               <dd className="text-muted">{p.loopmap.master.headFake.expected}</dd>
               <dt className="eyebrow pt-0.5 text-faint">They get</dt>
@@ -151,13 +154,13 @@ export function ProjectView({ initial }: { initial: ProjectDetail }) {
                 return (
                   <li key={l.id} className="grid gap-x-8 gap-y-2 py-5 md:grid-cols-[7rem_1fr_1fr]">
                     <div>
-                      <p className="tabular text-sm font-semibold text-text">{l.id}</p>
+                      <p className="tabular text-sm font-medium text-text">{l.id}</p>
                       <p className="text-sm text-muted">{l.title}</p>
                       {s && <p className={`tabular mt-1 text-xs ${over ? "text-danger" : "text-faint"}`}>{s.words}/{s.budget} words{over ? " · over" : ""}</p>}
                     </div>
                     <dl className="space-y-2 text-sm">
                       <div><dt className="sr-only">Stakes</dt><dd className="text-muted"><span className="eyebrow mr-2 text-faint">Stakes</span>{l.stakes.text}</dd></div>
-                      <div><dt className="sr-only">Question</dt><dd className="font-semibold text-text"><span className="eyebrow mr-2 font-normal text-faint">Asks</span>{l.question}</dd></div>
+                      <div><dt className="sr-only">Question</dt><dd className="font-medium text-text"><span className="eyebrow mr-2 font-normal text-faint">Asks</span>{l.question}</dd></div>
                     </dl>
                     <dl className="space-y-2 text-sm">
                       <div><dt className="sr-only">Head fake</dt><dd className="text-muted"><span className="eyebrow mr-2 text-faint">Expect</span>{l.headFake.expected}</dd></div>
@@ -172,7 +175,7 @@ export function ProjectView({ initial }: { initial: ProjectDetail }) {
 
           {p.history.length > 0 && (
             <section aria-labelledby="review-h" className="mt-14">
-              <h2 id="review-h" className="text-lg font-semibold">Review</h2>
+              <h2 id="review-h" className="font-serif text-[1.75rem] leading-tight tracking-[-0.015em] text-text">Review</h2>
               <ReviewScores history={p.history} />
             </section>
           )}

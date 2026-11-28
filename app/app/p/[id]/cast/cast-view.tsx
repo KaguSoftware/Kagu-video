@@ -7,10 +7,11 @@ import { CastPreview, type PreviewGrade, type PreviewMood } from "@/components/c
 import { button, field } from "@/components/ui";
 import { call, CastState, type ProjectDetail } from "@/lib/api";
 import { useProject } from "@/lib/use-project";
+import { Label, RiseTitle } from "@/components/brand";
 
 type Look = z.output<typeof CastMember>;
 const words = (id: string) => id.replaceAll("_", " ");
-const label = "eyebrow text-faint";
+const label = "eyebrow text-muted";
 const Saved = z.object({ cast: z.record(z.string(), CastMember) });
 
 function Choice<T extends string>({ name, value, options, onChange }: { name: string; value: T; options: readonly T[]; onChange: (v: T) => void }) {
@@ -112,12 +113,12 @@ export function CastView({ initial }: { initial: ProjectDetail }) {
   };
 
   return (
-    <div className="mx-auto max-w-[1200px] px-6 pb-24 pt-12">
+    <div className="mx-auto max-w-[1240px] px-6 pb-24 pt-12">
       <header className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
         <div>
-          <p className="eyebrow text-faint">Characters</p>
-          <h1 className="title-card mt-2 text-marquee">Cast</h1>
-          <p className="mt-4 max-w-xl text-muted">Colours, the neon preset, face, hat and body for everyone who appears. A change applies to every scene they are in.</p>
+          <Label>Characters</Label>
+          <RiseTitle text="Cast" className="mt-3 text-marquee" />
+          <p className="mt-3 max-w-xl text-muted">Colours, the neon preset, face, hat and body for everyone who appears. A change applies to every scene they are in.</p>
         </div>
         <div className="flex items-center gap-3">
           {state === "saved" && !dirty && <span role="status" className="text-sm text-ok">Saved. Render again to see it in the video.</span>}
@@ -130,7 +131,7 @@ export function CastView({ initial }: { initial: ProjectDetail }) {
 
       {saved === null ? (
         <section className="mt-12 max-w-xl">
-          <h2 className="text-lg font-semibold">The cast comes with the storyboard</h2>
+          <h2 className="font-serif text-[1.75rem] leading-tight tracking-[-0.015em] text-text">The cast comes with the storyboard</h2>
           <p className="mt-2 text-muted">Claude chooses who is on screen when it plans the scenes. Plan them, and each character appears here to restyle.</p>
           <Link href={`/p/${p.id}/storyboard`} className={`${button.secondary} mt-6`}>Go to the storyboard</Link>
         </section>
@@ -143,7 +144,7 @@ export function CastView({ initial }: { initial: ProjectDetail }) {
                   <button type="button" onClick={() => setSel(id)} aria-current={sel === id ? "true" : undefined} className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left hover:bg-lifted ${sel === id ? "bg-lifted ring-1 ring-inset ring-edge" : ""}`}>
                     <span aria-hidden className="size-4 shrink-0 rounded-full ring-1 ring-inset ring-edge" style={{ background: c.color }} />
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold">{c.name === "?" ? "Unknown" : c.name}</span>
+                      <span className="block truncate text-sm font-medium">{c.name === "?" ? "Unknown" : c.name}</span>
                       <span className="block truncate text-xs text-faint">{id}{c.style === "neon" ? " · neon" : ""}{dirtyIds.includes(id) ? " · edited" : ""}</span>
                     </span>
                   </button>
@@ -157,12 +158,12 @@ export function CastView({ initial }: { initial: ProjectDetail }) {
             <div className="mt-4 flex flex-wrap items-center justify-between gap-4 text-sm">
               <div role="group" aria-label="Time of day" className="inline-flex overflow-hidden rounded-md ring-1 ring-inset ring-edge">
                 {(["day", "night", "neon"] as const).map((g) => (
-                  <button key={g} type="button" aria-pressed={grade === g} onClick={() => setGrade(g)} className={`px-3.5 py-1.5 font-semibold capitalize ${grade === g ? "bg-accent text-accent-ink" : "text-muted hover:bg-lifted hover:text-text"}`}>{g}</button>
+                  <button key={g} type="button" aria-pressed={grade === g} onClick={() => setGrade(g)} className={`px-3.5 py-1.5 font-medium capitalize ${grade === g ? "bg-accent text-accent-ink" : "text-muted hover:bg-lifted hover:text-text"}`}>{g}</button>
                 ))}
               </div>
               <div role="group" aria-label="Expression" className="inline-flex overflow-hidden rounded-md ring-1 ring-inset ring-edge">
                 {(["neutral", "happy", "shock"] as const).map((x) => (
-                  <button key={x} type="button" aria-pressed={expr === x} onClick={() => setExpr(x)} className={`px-3.5 py-1.5 font-semibold capitalize ${expr === x ? "bg-accent text-accent-ink" : "text-muted hover:bg-lifted hover:text-text"}`}>{x}</button>
+                  <button key={x} type="button" aria-pressed={expr === x} onClick={() => setExpr(x)} className={`px-3.5 py-1.5 font-medium capitalize ${expr === x ? "bg-accent text-accent-ink" : "text-muted hover:bg-lifted hover:text-text"}`}>{x}</button>
                 ))}
               </div>
             </div>
@@ -178,7 +179,7 @@ export function CastView({ initial }: { initial: ProjectDetail }) {
               <legend className={label}>Style</legend>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 {(Object.keys(STYLES) as (keyof typeof STYLES)[]).map((s) => (
-                  <button key={s} type="button" aria-pressed={look.style === s} onClick={() => set(s === "neon" ? { style: s, line: undefined, fill: undefined } : { style: s })} className={`${look.style === s ? "bg-accent text-accent-ink" : "text-text ring-1 ring-inset ring-edge hover:bg-lifted"} rounded-md px-3 py-2 text-sm font-semibold capitalize`}>
+                  <button key={s} type="button" aria-pressed={look.style === s} onClick={() => set(s === "neon" ? { style: s, line: undefined, fill: undefined } : { style: s })} className={`${look.style === s ? "bg-accent text-accent-ink" : "text-text ring-1 ring-inset ring-edge hover:bg-lifted"} rounded-md px-3 py-2 text-sm font-medium capitalize`}>
                     {s === "neon" ? "Neon preset" : "Ink"}
                   </button>
                 ))}
@@ -200,7 +201,7 @@ export function CastView({ initial }: { initial: ProjectDetail }) {
                 {Object.keys(FACE_FEATURES).map((f) => {
                   const on = look.face.includes(f as never);
                   return (
-                    <button key={f} type="button" aria-pressed={on} onClick={() => toggleFace(f)} className={`rounded-full px-3 py-1.5 text-sm font-semibold ${on ? "bg-accent text-accent-ink" : "text-muted ring-1 ring-inset ring-edge hover:bg-lifted hover:text-text"}`}>{words(f)}</button>
+                    <button key={f} type="button" aria-pressed={on} onClick={() => toggleFace(f)} className={`rounded-full px-3 py-1.5 text-sm font-medium ${on ? "bg-accent text-accent-ink" : "text-muted ring-1 ring-inset ring-edge hover:bg-lifted hover:text-text"}`}>{words(f)}</button>
                   );
                 })}
               </div>

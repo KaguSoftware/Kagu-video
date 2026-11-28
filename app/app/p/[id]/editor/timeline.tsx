@@ -106,8 +106,8 @@ export function Timeline({ t, selection, onSelect, onSeek, playerRef, playerKey,
     <section aria-labelledby="timeline-h" className="select-none">
       <div className="flex items-center justify-between gap-4 pb-2">
         <h2 id="timeline-h" className="flex items-baseline gap-3">
-          <span className="eyebrow text-faint">Timeline</span>
-          <span ref={clock} className="tabular text-sm font-semibold text-text" aria-label="Playhead">
+          <span className="eyebrow text-muted">Timeline</span>
+          <span ref={clock} className="tabular text-sm font-medium text-text" aria-label="Playhead">
             {timecode(0, fps)}
           </span>
           <span className="tabular text-sm text-faint">of {timecode(t.frames, fps)}</span>
@@ -132,7 +132,7 @@ export function Timeline({ t, selection, onSelect, onSeek, playerRef, playerKey,
       </div>
 
       <div className="flex overflow-hidden rounded-lg bg-raised ring-1 ring-hairline">
-        <div className="shrink-0 border-r border-hairline text-xs font-semibold text-muted" style={{ width: LABEL_W }} aria-hidden>
+        <div className="shrink-0 border-r border-hairline text-xs font-medium text-muted" style={{ width: LABEL_W }} aria-hidden>
           <div className="h-7 border-b border-hairline" />
           <div className="flex h-16 items-center px-3">Scenes</div>
           <div className={`flex items-center px-3 ${showWords ? "h-20" : "h-12"}`}>Voice</div>
@@ -150,7 +150,7 @@ export function Timeline({ t, selection, onSelect, onSeek, playerRef, playerKey,
                 </span>
               ))}
               {loops.map((l) => (
-                <span key={l.loop} className="pointer-events-none absolute bottom-0.5 rounded-sm bg-lifted px-1 text-[10px] font-semibold leading-tight text-muted" style={{ left: x(l.at) + 2 }}>
+                <span key={l.loop} className="pointer-events-none absolute bottom-0.5 rounded-sm bg-lifted px-1 text-[10px] font-medium leading-tight text-muted" style={{ left: x(l.at) + 2 }}>
                   {l.loop}
                 </span>
               ))}
@@ -178,7 +178,7 @@ export function Timeline({ t, selection, onSelect, onSeek, playerRef, playerKey,
                   >
                     {dirty && <span aria-hidden className="absolute inset-x-0 top-0 h-1" style={HATCH} />}
                     {w > 30 && (
-                      <span className="flex items-center gap-1 text-[11px] font-semibold leading-none text-text tabular">
+                      <span className="flex items-center gap-1 text-[11px] font-medium leading-none text-text tabular">
                         {s.id}
                         {flagged.has(s.id) && <Flag aria-hidden size={10} className="shrink-0 text-caution" />}
                       </span>
@@ -211,8 +211,8 @@ export function Timeline({ t, selection, onSelect, onSeek, playerRef, playerKey,
                   >
                     {w > 28 && (
                       <span className="flex items-center gap-1 pt-1 text-[11px] leading-none">
-                        <span className="font-semibold text-text tabular">{l.id}</span>
-                        {l.fx.length > 0 && <span className="rounded-sm bg-accent/15 px-0.5 text-[10px] font-semibold text-accent">fx</span>}
+                        <span className="font-medium text-text tabular">{l.id}</span>
+                        {l.fx.length > 0 && <span className="rounded-sm bg-accent/15 px-0.5 text-[10px] font-medium text-accent">fx</span>}
                       </span>
                     )}
                     {w > 70 && <span className="block truncate text-[11px] leading-snug text-muted">{l.text}</span>}
@@ -259,7 +259,7 @@ export function Timeline({ t, selection, onSelect, onSeek, playerRef, playerKey,
                     onClick={() => onSelect({ kind: "sfx", scene: c.scene, tag: c.tag, at: c.at }, Math.round(c.time * fps))}
                     aria-pressed={on}
                     aria-label={`Sound effect ${c.tag} on ${c.at}`}
-                    className={`absolute top-1.5 flex h-6 items-center gap-1 whitespace-nowrap rounded-full pl-1 pr-2 text-[11px] font-semibold transition-colors duration-150 ${on ? "z-10 bg-accent text-accent-ink" : "bg-room text-text ring-1 ring-inset ring-edge hover:bg-lifted"}`}
+                    className={`absolute top-1.5 flex h-6 items-center gap-1 whitespace-nowrap rounded-full pl-1 pr-2 text-[11px] font-medium transition-colors duration-150 ${on ? "z-10 bg-accent text-accent-ink" : "bg-room text-text ring-1 ring-inset ring-edge hover:bg-lifted"}`}
                     style={{ left: x(c.time) - 4 }}
                   >
                     <span aria-hidden className={`size-2 rotate-45 ${on ? "bg-accent-ink" : "bg-accent"}`} />

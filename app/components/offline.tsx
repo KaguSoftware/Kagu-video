@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { type OS, useOS } from "@/lib/platform";
 import { CopyButton } from "./copy-button";
 import { button } from "./ui";
+import { AsciiLogo } from "./ascii/AsciiLogo";
 
 /** One line installs the helper on a Mac: the repo into ~/Kagu-video, its tools, and a login item that keeps the worker running (scripts/install-helper.sh). */
 export const INSTALL_MAC = "curl -fsSL https://raw.githubusercontent.com/KaguSoftware/Kagu-video/main/scripts/install-helper.sh | bash";
@@ -26,7 +27,7 @@ export function useHosted() {
 
 function Command({ text }: { text: string }) {
   return (
-    <div className="mt-3 flex items-start gap-2 rounded-md bg-raised py-1.5 pl-4 pr-1.5 ring-1 ring-inset ring-hairline">
+    <div className="mt-3 flex items-start gap-2 rounded-lg bg-raised py-1.5 pl-4 pr-1.5 ring-1 ring-inset ring-hairline">
       <code className="min-w-0 flex-1 break-all py-1.5 font-mono text-sm text-text">{text}</code>
       <CopyButton text={text} />
     </div>
@@ -49,7 +50,7 @@ export function WorkerOffline({ error, offline, onRetry, retrying }: { error: st
     return (
       <div className="mx-auto max-w-2xl px-6 py-24">
         <p className="eyebrow text-danger">Couldn&apos;t load</p>
-        <h1 className="title-card mt-3 text-title">Something went wrong</h1>
+        <h1 className="title-card mt-3 text-marquee">Something went wrong</h1>
         <p className="mt-4 text-muted">{error}</p>
         {onRetry && (
           <button type="button" className={`${button.secondary} mt-8`} onClick={onRetry} disabled={retrying}>
@@ -62,9 +63,12 @@ export function WorkerOffline({ error, offline, onRetry, retrying }: { error: st
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-6 pb-24 pt-20">
+    <div className="mx-auto max-w-2xl px-6 pb-24 pt-10">
+      <div className="mb-8 h-32 w-64 max-w-full">
+        <AsciiLogo shatter={0.55} still />
+      </div>
       <p className="eyebrow text-danger">{hosted ? "Helper not running" : "Worker offline"}</p>
-      <h1 className="title-card mt-3 text-title">{hosted ? "This computer isn't running Kagu Video" : "The studio machine isn't listening"}</h1>
+      <h1 className="title-card mt-3 text-marquee">{hosted ? "This computer isn't running Kagu Video" : "The studio machine isn't listening"}</h1>
       <p className="mt-4 max-w-[62ch] text-muted">
         {hosted
           ? "This site is only the screen. Claude, the voice and the renders run on the computer in front of you, in the Kagu Video helper, and your stories stay on its disk."
@@ -75,7 +79,7 @@ export function WorkerOffline({ error, offline, onRetry, retrying }: { error: st
       {hosted && (
         <ol className="mt-12 divide-y divide-hairline border-y border-hairline">
           <li className="grid gap-x-6 gap-y-1 py-6 sm:grid-cols-[11rem_1fr]">
-            <h2 className="font-semibold text-text">First time on this computer</h2>
+            <h2 className="font-serif text-xl leading-tight text-text">First time on this computer</h2>
             <div className="min-w-0">
               <p className="text-muted">On a {mine.where}, {mine.how}</p>
               <Command text={mine.command} />
@@ -84,14 +88,14 @@ export function WorkerOffline({ error, offline, onRetry, retrying }: { error: st
             </div>
           </li>
           <li className="grid gap-x-6 gap-y-1 py-6 sm:grid-cols-[11rem_1fr]">
-            <h2 className="font-semibold text-text">Installed already</h2>
+            <h2 className="font-serif text-xl leading-tight text-text">Installed already</h2>
             <div className="min-w-0">
               <p className="text-muted">The helper starts at login. If it stopped, start it again:</p>
               <Command text={mine.start} />
             </div>
           </li>
           <li className="grid gap-x-6 gap-y-1 py-6 sm:grid-cols-[11rem_1fr]">
-            <h2 className="font-semibold text-text">Browser asked about devices</h2>
+            <h2 className="font-serif text-xl leading-tight text-text">Browser asked about devices</h2>
             <p className="min-w-0 text-muted">
               Chrome and Edge ask once whether this site may reach devices on your local network: allow it, since that&apos;s how the page reaches the helper. If you blocked it, turn it back on under the site settings (the icon left of the address). Safari blocks this; use Chrome, Edge or Firefox.
             </p>

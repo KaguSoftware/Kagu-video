@@ -55,7 +55,7 @@ export function JobProgress({ jobs, onCancel }: { jobs: Job[]; onCancel?: (job: 
           return (
             <div key={job.id + step}>
               <div className="flex items-baseline justify-between gap-4 text-sm">
-                <span className="font-semibold text-text">
+                <span className="font-medium text-text">
                   <span aria-hidden className="mr-2 inline-block size-2 rounded-full bg-accent align-middle" />
                   {STEP_WORDS[step] ?? job.label}
                   {s!.attempt > 1 && <span className="font-normal text-caution"> · retrying once, the first answer failed validation</span>}
@@ -94,7 +94,7 @@ function LocalProgress({ job, now, onCancel }: { job: Job; now: number; onCancel
   return (
     <div>
       <div className="flex items-baseline justify-between gap-4 text-sm">
-        <span className="min-w-0 font-semibold text-text">
+        <span className="min-w-0 font-medium text-text">
           <span aria-hidden className="mr-2 inline-block size-2 rounded-full bg-accent align-middle" />
           {p.label}
           {p.detail && <span className="font-normal text-muted"> · {p.detail}</span>}
@@ -121,7 +121,7 @@ export function JobError({ job }: { job: Job | undefined }) {
   const limit = /usage limit|did not run/i.test(job.error ?? "");
   return (
     <div role="alert" className="rounded-md bg-danger-wash px-4 py-3 text-sm text-text ring-1 ring-inset ring-danger/40">
-      <p className="font-semibold">{limit ? "Claude didn't run" : "That step failed"}: {job.label}</p>
+      <p className="font-medium">{limit ? "Claude didn't run" : "That step failed"}: {job.label}</p>
       <p className="mt-1 whitespace-pre-wrap text-muted">{job.error}</p>
       <p className="mt-1 text-muted">{limit ? "Nothing was saved. Try again when the limit resets." : "Nothing was overwritten. Run it again; finished steps are skipped."}</p>
     </div>

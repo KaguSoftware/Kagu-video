@@ -34,7 +34,7 @@ export function ExportView({ initial }: { initial: ProjectDetail }) {
   const native = p.brief.format;
 
   return (
-    <div className="mx-auto max-w-6xl px-6 pb-24 pt-12">
+    <div className="mx-auto max-w-[1240px] px-6 pb-24 pt-12">
       <StepHead stepKey="export" stage={stage} title="Export" />
 
       {error && (
@@ -81,7 +81,7 @@ export function ExportView({ initial }: { initial: ProjectDetail }) {
           extras={
             reel?.reel && (
               <p className="mt-4 text-sm text-muted">
-                <span className="font-semibold text-text">Subtitles</span> {reel.reel.sidecars.captions.toLocaleString("en-GB")} cues for the post, from the spoken word times.{" "}
+                <span className="font-medium text-text">Subtitles</span> {reel.reel.sidecars.captions.toLocaleString("en-GB")} cues for the post, from the spoken word times.{" "}
                 <a href={fileUrl(p.id, rel(reel.reel.sidecars.srt), true)} className="inline-flex items-center gap-1.5 text-text underline underline-offset-4 hover:text-accent">
                   <Download aria-hidden size={14} />
                   Download the .srt
@@ -109,10 +109,10 @@ export function ExportView({ initial }: { initial: ProjectDetail }) {
 
       {out && side && (
         <div className="mt-16">
-          <h2 className="eyebrow text-faint">With the YouTube file</h2>
+          <h2 className="eyebrow text-muted">With the YouTube file</h2>
 
           <section aria-labelledby="thumbs-h" className="mt-6">
-            <h3 id="thumbs-h" className="text-lg font-semibold">
+            <h3 id="thumbs-h" className="text-lg font-medium">
               Thumbnail frames
             </h3>
             <p className="mt-1 text-sm text-muted">From head-fake moments, without captions. The last one is the ending twist.</p>
@@ -122,7 +122,7 @@ export function ExportView({ initial }: { initial: ProjectDetail }) {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={fileUrl(p.id, rel(t.file))} alt={`Thumbnail suggestion ${i + 1}, at ${clock(t.atS)}`} className="aspect-video w-full rounded-md bg-raised object-cover ring-1 ring-hairline" />
                   <p className="mt-2 text-sm">
-                    <span className="tabular font-semibold">{clock(t.atS)}</span> <span className="text-faint">{t.lineId}</span>
+                    <span className="tabular font-medium">{clock(t.atS)}</span> <span className="text-faint">{t.lineId}</span>
                   </p>
                   <p className="text-xs text-muted">{t.why}</p>
                   <a href={fileUrl(p.id, rel(t.file), true)} className="mt-1 inline-block text-xs text-muted underline-offset-2 hover:text-text hover:underline">
@@ -136,7 +136,7 @@ export function ExportView({ initial }: { initial: ProjectDetail }) {
           <div className="mt-12 grid gap-x-12 gap-y-10 lg:grid-cols-2">
             <section aria-labelledby="chapters-h">
               <div className="flex items-baseline justify-between gap-4">
-                <h3 id="chapters-h" className="text-lg font-semibold">
+                <h3 id="chapters-h" className="text-lg font-medium">
                   Chapters
                 </h3>
                 <CopyButton text={chapterText(side.chapterList)} label="Copy for the description" />
@@ -144,7 +144,7 @@ export function ExportView({ initial }: { initial: ProjectDetail }) {
               <pre className="tabular mt-3 whitespace-pre-wrap rounded-md bg-raised px-4 py-3 font-sans text-sm leading-6">{chapterText(side.chapterList)}</pre>
             </section>
             <section aria-labelledby="subs-h">
-              <h3 id="subs-h" className="text-lg font-semibold">
+              <h3 id="subs-h" className="text-lg font-medium">
                 Subtitles
               </h3>
               <p className="mt-1 text-sm text-muted">{side.captions.toLocaleString("en-GB")} cues from the spoken word times, at most 38 characters each.</p>

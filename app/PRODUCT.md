@@ -23,6 +23,8 @@ Success: Majed goes from a sentence to a locked script he'd happily read aloud i
 
 Bold, cinematic, focused. A screening room and a writers' room, not an admin panel. The script is the hero on the editing surface: set like a page, read top to bottom, with the story's shape (the tension graph) always in view. Milestones (a story picked, a script locked) feel like occasions. Working surfaces stay quiet and legible: confident language, plain words.
 
+Visual language: the Kagu Software site, so Kagu Video reads as one of Kagu's own products. Black and white, white serif titles, ASCII art as the software signal, colour only for state (see `README.md`, "Design").
+
 Voice: a sharp story editor. Says what's wrong and where, in plain English, and what to do next. No pipeline jargon in the main copy ("job", "step output", "schema"); "Claude is writing the narration", "your script", "the critic" instead. Line ids (L3.4) are fine: Majed uses them.
 
 ## Anti-references

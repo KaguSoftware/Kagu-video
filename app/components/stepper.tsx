@@ -6,27 +6,28 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { call } from "@/lib/api";
 import { STEPS, stageWord, stepHref } from "@/lib/steps";
 import { useJobs } from "@/lib/use-jobs";
+import { wrap } from "@/lib/wide";
 import { StatusMark } from "./status";
 
 /**
- * The nine steps as a strip (after legacy/web/components/stage-strip.tsx, which
- * had seven): a bar per step, its number and name, and a word for its state.
- * Done is a solid bar; out of date is hatched; running sweeps; needs you is
- * the accent; waiting is an outline. Any step can be opened, finished or not:
- * a step that can't start yet says what it is waiting for.
+ * The nine steps as a numbered index (after legacy/web/components/stage-strip.tsx,
+ * set like the Kagu site's "01 / Group" labels): a rule per step, its mono
+ * number and name, and a word for its state. Done is a grey rule; out of date
+ * is hatched; running sweeps; needs you is white; waiting is a hairline. Any step can be
+ * opened, finished or not: a step that can't start yet says what it waits for.
  */
-function Bar({ stage }: { stage: StageState }) {
+function Rule({ stage }: { stage: StageState }) {
   const stale = stage.status === "done" && stage.stale;
-  if (stale) return <span aria-hidden className="block h-1 rounded-full" style={{ background: "repeating-linear-gradient(135deg, var(--color-caution) 0 4px, transparent 4px 8px)" }} />;
+  if (stale) return <span aria-hidden className="hatch block h-0.5 rounded-full" />;
   if (stage.status === "running") {
     return (
-      <span aria-hidden className="block h-1 overflow-hidden rounded-full bg-lifted">
-        <span className="block h-full w-2/5 rounded-full bg-accent" style={{ animation: "sweep 1.8s var(--ease-out-quart) infinite" }} />
+      <span aria-hidden className="block h-0.5 overflow-hidden rounded-full bg-line-strong">
+        <span className="block h-full w-2/5 rounded-full bg-text" style={{ animation: "sweep 1.8s var(--ease-out-quart) infinite" }} />
       </span>
     );
   }
-  const fill = { done: "bg-muted", needs_you: "bg-accent", waiting: "bg-hairline", running: "" }[stage.status];
-  return <span aria-hidden className={`block h-1 rounded-full ${fill}`} />;
+  const fill = { done: "bg-muted", needs_you: "bg-text", waiting: "bg-line-strong", running: "" }[stage.status];
+  return <span aria-hidden className={`block h-0.5 rounded-full ${fill}`} />;
 }
 
 export function Stepper({ id, initial, title }: { id: string; initial: PipelineState; title: string }) {
@@ -59,31 +60,46 @@ export function Stepper({ id, initial, title }: { id: string; initial: PipelineS
 
   const base = `/p/${id}`;
   const onCast = pathname === `${base}/cast`;
+  const done = state.stages.filter((s) => s.status === "done" && !s.stale).length;
   return (
-    <div className="border-b border-hairline bg-raised/50">
-      <div className="mx-auto max-w-[1440px] px-6 pb-3 pt-3">
-        <div className="mb-3 flex items-baseline justify-between gap-6">
-          <p className="min-w-0 truncate text-sm text-muted">{title}</p>
-          <Link href={`${base}/cast`} aria-current={onCast ? "page" : undefined} className={`shrink-0 rounded-md px-2.5 py-1 text-sm font-semibold hover:bg-lifted ${onCast ? "text-text underline decoration-accent decoration-2 underline-offset-[6px]" : "text-muted hover:text-text"}`}>
-            Cast
-          </Link>
+    <div className="border-b border-hairline">
+      <div className={`mx-auto ${wrap(pathname)} px-6 pt-5`}>
+        <div className="flex items-baseline justify-between gap-6">
+          <p className="flex min-w-0 items-baseline gap-3">
+            <span className="eyebrow shrink-0 text-faint">Story</span>
+            <span className="min-w-0 truncate font-serif text-lg leading-none text-text">{title}</span>
+          </p>
+          <div className="flex shrink-0 items-baseline gap-6">
+            <span className="eyebrow hidden text-faint md:inline">
+              <span className="text-text">{String(done).padStart(2, "0")}</span> / {String(STEPS.length).padStart(2, "0")} done
+            </span>
+            <Link href={`${base}/cast`} aria-current={onCast ? "page" : undefined} className={`link-nav eyebrow ${onCast ? "text-text" : "text-muted hover:text-text"}`}>
+              Cast
+            </Link>
+          </div>
         </div>
-        <nav aria-label="Steps">
-          <ol className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:grid lg:grid-cols-9 lg:overflow-visible lg:pb-0">
+        <nav aria-label="Steps" className="mt-4">
+          <ol className="-mx-6 flex overflow-x-auto px-6 lg:mx-0 lg:grid lg:grid-cols-9 lg:overflow-visible lg:px-0">
             {STEPS.map((s) => {
               const stage = state.stages.find((x) => x.key === s.key)!;
               const href = stepHref(id, s.key);
               const current = s.path === "" ? pathname === base : pathname.startsWith(href);
               return (
-                <li key={s.key} className="min-w-[8.25rem] flex-1 lg:min-w-0">
-                  <Link href={href} aria-current={current ? "step" : undefined} title={stage.note} className={`group block rounded-md px-1.5 pb-2 pt-1.5 hover:bg-lifted ${current ? "bg-lifted" : ""}`}>
-                    <Bar stage={stage} />
-                    <span className="mt-2 flex items-baseline gap-1.5">
-                      <span className="tabular text-xs text-faint">{s.n}</span>
-                      <span className={`truncate text-sm font-semibold ${current ? "text-text" : "text-muted group-hover:text-text"}`}>{s.label}</span>
+                <li key={s.key} className="min-w-[8.5rem] flex-1 lg:min-w-0">
+                  <Link
+                    href={href}
+                    aria-current={current ? "step" : undefined}
+                    title={stage.note}
+                    className="group relative block pb-3.5 pr-3"
+                  >
+                    <Rule stage={stage} />
+                    <span className="mt-3 flex items-baseline gap-2">
+                      <span className={`eyebrow ${current ? "text-text" : "text-faint"}`}>{String(s.n).padStart(2, "0")}</span>
+                      <span className={`eyebrow truncate ${current ? "text-text" : "text-muted group-hover:text-text"}`}>{s.label}</span>
                     </span>
-                    <StatusMark stage={stage} className="mt-0.5 text-xs" />
+                    <StatusMark stage={stage} className="mt-1 text-xs" />
                     <span className="sr-only">. {stage.note}</span>
+                    {current && <span aria-hidden className="absolute inset-x-0 -bottom-px h-px bg-text" />}
                   </Link>
                 </li>
               );

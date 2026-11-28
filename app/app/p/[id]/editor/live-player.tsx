@@ -6,6 +6,7 @@ import { buildTimeline } from "@studio/remotion/src/scene/timeline";
 import { PORTRAIT } from "@studio/remotion/src/scene/view";
 import { useEffect, useMemo, type Ref } from "react";
 import { AbsoluteFill, Html5Video } from "remotion";
+import { WORKER_URL } from "@/lib/worker-url";
 
 const FPS = 30;
 const FONT = "/fonts/Fredoka-700.woff2";
@@ -26,7 +27,8 @@ function useFredoka() {
 /** The draft: the same StoryVideo a render draws, from the project as it is now, with the current mix underneath. */
 function Draft({ project, audioSrc, portrait }: { project: Project; audioSrc?: string; portrait?: boolean }) {
   // a Reel is the same project re-laid out in the 9:16 frame (scene/view.ts), as the ProjectVertical composition draws it
-  return <StoryVideo project={project} audioSrc={audioSrc} view={portrait ? PORTRAIT : undefined} />;
+  // showcase images (self-branding montage bursts) come from the worker, the same files the render bundles
+  return <StoryVideo project={project} audioSrc={audioSrc} showcaseBase={`${WORKER_URL}/showcase`} view={portrait ? PORTRAIT : undefined} />;
 }
 
 function Rendered({ src }: { src: string }) {

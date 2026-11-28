@@ -18,7 +18,7 @@ export function ReviewView({ initial }: { initial: ProjectDetail }) {
   const stage = p.pipeline.stages[2]!;
 
   return (
-    <div className="mx-auto max-w-6xl px-6 pb-24 pt-12">
+    <div className="mx-auto max-w-[1240px] px-6 pb-24 pt-12">
       <StepHead stepKey="review" stage={stage} title="Review">
         <button type="button" onClick={() => act(`/projects/${p.id}/review`, {})} disabled={active.length > 0 || !p.narration || locked} className={p.history.length ? button.secondary : button.primary}>
           {p.history.length ? "Review again" : "Review the script"}
@@ -40,13 +40,13 @@ export function ReviewView({ initial }: { initial: ProjectDetail }) {
         <p className="mt-12 max-w-xl text-muted">Two readers go through the script in parallel: a fact-checker (or a consistency check for fiction) and a retention critic who scores every loop. They need the story first.</p>
       ) : p.history.length === 0 ? (
         <section className="mt-12 max-w-xl">
-          <h2 className="text-lg font-semibold">Two readers, in parallel</h2>
+          <h2 className="font-serif text-[1.75rem] leading-tight tracking-[-0.015em] text-text">Two readers, in parallel</h2>
           <p className="mt-2 text-muted">{p.brief.factual ? "The fact-checker looks up every claim and keeps the source." : "The consistency check reads for names, timelines and world rules."} The critic scores each loop on stakes, question, surprise and rehook, and names the three weakest moments. Findings land under the exact lines in the script editor.</p>
         </section>
       ) : (
         <section aria-labelledby="scores-h" className="mt-12">
           <div className="flex flex-wrap items-baseline justify-between gap-4">
-            <h2 id="scores-h" className="text-lg font-semibold">Scores by round</h2>
+            <h2 id="scores-h" className="font-serif text-[1.75rem] leading-tight tracking-[-0.015em] text-text">Scores by round</h2>
             <p className="text-sm text-muted">
               {blockers ? <span className="text-danger">{blockers} blocker{blockers > 1 ? "s" : ""} stop the lock. </span> : null}
               {open.length ? `${open.length} open finding${open.length > 1 ? "s" : ""}.` : "No open findings."}

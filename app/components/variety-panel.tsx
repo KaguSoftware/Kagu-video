@@ -53,7 +53,7 @@ function Gauge({ score, verdict }: { score: number | null; verdict: Verdict }) {
       <div aria-hidden className="mt-1.5 flex text-xs">
         {zones.map((z) => (
           <span key={z.name} style={{ flex: z.flex }} className={`flex flex-col pr-1 ${z.on ? "text-muted" : "text-faint"}`}>
-            <span className={z.on ? "font-semibold" : ""}>{z.name}</span>
+            <span className={z.on ? "font-medium" : ""}>{z.name}</span>
             <span className="tabular">{z.range}</span>
           </span>
         ))}
@@ -69,9 +69,9 @@ function Dimensions({ report }: { report: VarietyReport }) {
         <caption className="sr-only">How distinct each part of the look is from the last {report.against.length} videos, 0 to 100, higher is more distinct</caption>
         <thead>
           <tr className="text-left text-xs text-faint">
-            <th scope="col" className="w-44 py-1.5 pr-4 font-semibold">Part of the look</th>
-            <th scope="col" className="py-1.5 pr-4 font-semibold">Distinct from the last videos</th>
-            <th scope="col" className="py-1.5 pr-4 font-semibold">This video leans on</th>
+            <th scope="col" className="w-44 py-1.5 pr-4 font-medium">Part of the look</th>
+            <th scope="col" className="py-1.5 pr-4 font-medium">Distinct from the last videos</th>
+            <th scope="col" className="py-1.5 pr-4 font-medium">This video leans on</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-hairline">
@@ -94,7 +94,7 @@ function Dimensions({ report }: { report: VarietyReport }) {
                       </span>
                       <span className={`inline-flex items-center gap-1.5 ${b.tone}`}>
                         <b.Icon aria-hidden size={13} strokeWidth={2.25} />
-                        <span className="tabular w-7 text-right font-semibold">{Math.round(d.distinct)}</span>
+                        <span className="tabular w-7 text-right font-medium">{Math.round(d.distinct)}</span>
                         <span className="whitespace-nowrap text-xs">{b.word}</span>
                       </span>
                     </span>
@@ -121,7 +121,7 @@ function Repeats({ report, limit }: { report: VarietyReport; limit: number }) {
   const rest = report.repeats.slice(limit);
   return (
     <section aria-labelledby="repeats-h" className="mt-8">
-      <h3 id="repeats-h" className="text-base font-semibold">What repeats ({report.repeats.length})</h3>
+      <h3 id="repeats-h" className="text-base font-medium">What repeats ({report.repeats.length})</h3>
       <ul className="mt-3 max-w-3xl space-y-1.5 text-sm">{report.repeats.slice(0, limit).map(item)}</ul>
       {rest.length > 0 && (
         <details className="mt-3 max-w-3xl text-sm">
@@ -152,7 +152,7 @@ function WhatChanged({ file }: { file: VarietyFile }) {
   const steps = [file.previous && { name: "Previous storyboard", r: file.previous }, { name: "Claude's draft", r: file.firstPass }, { name: "Final", r: file.final }].filter(Boolean) as { name: string; r: VarietyReport }[];
   return (
     <section aria-labelledby="changed-h" className="mt-10 max-w-3xl">
-      <h3 id="changed-h" className="text-base font-semibold">What this storyboard did about it</h3>
+      <h3 id="changed-h" className="text-base font-medium">What this storyboard did about it</h3>
       {file.against.length === 0 ? (
         <p className="mt-2 text-sm text-muted">It had no earlier videos to avoid, so nothing was steered.</p>
       ) : (
@@ -172,7 +172,7 @@ function WhatChanged({ file }: { file: VarietyFile }) {
             {steps.map((s, i) => (
               <span key={s.name} className="inline-flex items-center gap-3">
                 {i > 0 && <ArrowRight aria-hidden size={14} className="text-faint" />}
-                <span><span className="text-muted">{s.name}</span> <span className="tabular font-semibold text-text">{scoreText(s.r)}</span></span>
+                <span><span className="text-muted">{s.name}</span> <span className="tabular font-medium text-text">{scoreText(s.r)}</span></span>
               </span>
             ))}
           </p>
@@ -181,7 +181,7 @@ function WhatChanged({ file }: { file: VarietyFile }) {
               <summary className="cursor-pointer select-none text-muted hover:text-text">What code swapped ({file.swaps.length})</summary>
               <ul className="mt-3 space-y-1.5">
                 {file.swaps.map((s, i) => (
-                  <li key={i} className="text-muted"><span className="tabular mr-2 font-semibold text-text">{s.sceneId}</span>{pretty(s.what)}</li>
+                  <li key={i} className="text-muted"><span className="tabular mr-2 font-medium text-text">{s.sceneId}</span>{pretty(s.what)}</li>
                 ))}
               </ul>
             </details>
@@ -204,7 +204,7 @@ export function VarietyPanel({ project, trigger, compact = false }: { project: s
   const report = state.report;
   if (!report) return compact ? null : (
     <section aria-labelledby="variety-h" className="mt-10 max-w-3xl">
-      <h2 id="variety-h" className="text-lg font-semibold">Variety</h2>
+      <h2 id="variety-h" className="font-serif text-[1.75rem] leading-tight tracking-[-0.015em] text-text">Variety</h2>
       <p className="mt-2 text-sm text-muted">Plan the scenes and the check against the last videos runs on them.</p>
     </section>
   );
@@ -213,13 +213,13 @@ export function VarietyPanel({ project, trigger, compact = false }: { project: s
   return (
     <section aria-labelledby="variety-h" className="mt-10">
       <div className="max-w-3xl">
-        <h2 id="variety-h" className="eyebrow text-faint">Variety</h2>
+        <h2 id="variety-h" className="eyebrow text-muted">Variety</h2>
         <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className={`inline-flex items-center gap-2 text-lg font-semibold ${v.tone}`}>
+          <span className={`inline-flex items-center gap-2 text-lg font-medium ${v.tone}`}>
             <v.Icon aria-hidden size={18} strokeWidth={2.25} className="self-center" />
             {v.word}
           </span>
-          {report.score !== null && <span className="tabular text-lg font-semibold text-text">{report.score.toFixed(1)}<span className="text-sm font-normal text-faint"> of 100</span></span>}
+          {report.score !== null && <span className="tabular text-lg font-medium text-text">{report.score.toFixed(1)}<span className="text-sm font-normal text-faint"> of 100</span></span>}
         </p>
         <p className="mt-1 text-sm text-muted">
           {v.say} {n > 0 && <>Compared with {n === 1 ? "the video before it" : `the ${n} videos before it`}: {report.against.join(", ")}.</>}

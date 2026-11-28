@@ -25,7 +25,7 @@ export function RenderView({ initial }: { initial: ProjectDetail }) {
   const ready = stage.status !== "waiting";
 
   return (
-    <div className="mx-auto max-w-6xl px-6 pb-24 pt-12">
+    <div className="mx-auto max-w-[1240px] px-6 pb-24 pt-12">
       <StepHead stepKey="render" stage={stage} title="Render">
         {ready && (
           <button type="button" onClick={() => act(`/projects/${p.id}/render`)} disabled={busy} className={preview && !stage.stale ? button.secondary : button.primary}>
@@ -43,14 +43,14 @@ export function RenderView({ initial }: { initial: ProjectDetail }) {
 
       {!ready ? (
         <section className="mt-12 max-w-xl">
-          <h2 className="text-lg font-semibold">Nothing to draw yet</h2>
+          <h2 className="font-serif text-[1.75rem] leading-tight tracking-[-0.015em] text-text">Nothing to draw yet</h2>
           <p className="mt-2 text-muted">The render needs the voice and the scenes. Sound design uses both: effects land on words, and the mix ducks under the narration.</p>
           <Link href={`/p/${p.id}/${p.pipeline.stages[4]!.status === "done" ? "storyboard" : "voice"}`} className={`${button.secondary} mt-6`}>Go to the step before</Link>
         </section>
       ) : !preview ? (
         !busy && (
           <section className="mt-12 max-w-xl">
-            <h2 className="text-lg font-semibold">Mix, then draw the whole video</h2>
+            <h2 className="font-serif text-[1.75rem] leading-tight tracking-[-0.015em] text-text">Mix, then draw the whole video</h2>
             <p className="mt-2 text-muted">The sound mix takes seconds. Drawing every frame at 720p takes much longer than the video runs; the bar tells you how long, and the machine stays usable meanwhile.</p>
           </section>
         )
@@ -66,7 +66,7 @@ export function RenderView({ initial }: { initial: ProjectDetail }) {
           <aside className="space-y-8 text-sm">
             {mix && (
               <section aria-labelledby="mix-h">
-                <h2 id="mix-h" className="eyebrow text-faint">The mix</h2>
+                <h2 id="mix-h" className="eyebrow text-muted">The mix</h2>
                 <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5">
                   <dt className="text-muted">Loudness</dt><dd className="tabular text-right">{mix.integratedLufs} LUFS</dd>
                   <dt className="text-muted">True peak</dt><dd className="tabular text-right">{mix.truePeakDbtp} dBTP</dd>
@@ -77,7 +77,7 @@ export function RenderView({ initial }: { initial: ProjectDetail }) {
               </section>
             )}
             <section aria-labelledby="timing-h">
-              <h2 id="timing-h" className="eyebrow text-faint">This render</h2>
+              <h2 id="timing-h" className="eyebrow text-muted">This render</h2>
               <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5">
                 <dt className="text-muted">Took</dt><dd className="tabular text-right">{clock(preview.timings.totalMs / 1000)}</dd>
                 <dt className="text-muted">Speed</dt><dd className="tabular text-right">{preview.timings.framesPerSecond} frames/s</dd>

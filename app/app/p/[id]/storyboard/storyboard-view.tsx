@@ -60,7 +60,7 @@ export function StoryboardView({ initial }: { initial: ProjectDetail }) {
   const changed = report?.flags.filter((f) => f.fixed || f.kind === "mapped") ?? [];
 
   return (
-    <div className="mx-auto max-w-6xl px-6 pb-24 pt-12">
+    <div className="mx-auto max-w-[1240px] px-6 pb-24 pt-12">
       <StepHead stepKey="storyboard" stage={stage} title="Storyboard">
         {voiced && (
           <button type="button" onClick={() => act(`/projects/${p.id}/storyboard`, scenes ? { force: true } : {})} disabled={busy} className={scenes && !stage.stale ? button.secondary : button.primary}>
@@ -78,25 +78,25 @@ export function StoryboardView({ initial }: { initial: ProjectDetail }) {
 
       {!voiced && !scenes ? (
         <section className="mt-12 max-w-xl">
-          <h2 className="text-lg font-semibold">Scenes follow the real voice</h2>
+          <h2 className="font-serif text-[1.75rem] leading-tight tracking-[-0.015em] text-text">Scenes follow the real voice</h2>
           <p className="mt-2 text-muted">Voice the script first. The storyboard reads the spoken timing, so shots land on the right words and nothing has to be estimated.</p>
           <Link href={`/p/${p.id}/voice`} className={`${button.secondary} mt-6`}>Go to the voice</Link>
         </section>
       ) : !scenes || !report ? (
         !busy && (
           <section className="mt-12 max-w-xl">
-            <h2 className="text-lg font-semibold">Claude casts it, then draws every shot</h2>
+            <h2 className="font-serif text-[1.75rem] leading-tight tracking-[-0.015em] text-text">Claude casts it, then draws every shot</h2>
             <p className="mt-2 text-muted">One call decides who is on screen, where each loop happens and what music it wants. Then the scenes are written in batches of whole loops, three at a time. Code checks every id against the animation library and every head fake gets its own reveal shot. A few minutes.</p>
           </section>
         )
       ) : (
         <>
           <dl className="mt-10 grid max-w-4xl grid-cols-2 gap-x-10 gap-y-4 text-sm sm:grid-cols-5">
-            <div><dt className="eyebrow text-faint">Scenes</dt><dd className="tabular mt-1 text-lg font-semibold">{report.stats.scenes}</dd></div>
-            <div><dt className="eyebrow text-faint">Lines covered</dt><dd className="tabular mt-1 text-lg font-semibold">{report.stats.lines}</dd></div>
-            <div><dt className="eyebrow text-faint">Runs for</dt><dd className="tabular mt-1 text-lg font-semibold">{clock(report.stats.seconds)}</dd></div>
-            <div><dt className="eyebrow text-faint">Timed by</dt><dd className="mt-1 text-lg font-semibold">{report.stats.timedBy === "voice" ? "The voice" : "An estimate"}</dd></div>
-            <div><dt className="eyebrow text-faint">Cast</dt><dd className="mt-1 text-lg font-semibold">{Object.keys(scenes.cast).length} characters</dd></div>
+            <div><dt className="eyebrow text-muted">Scenes</dt><dd className="tabular mt-1 font-serif text-[1.625rem] leading-tight">{report.stats.scenes}</dd></div>
+            <div><dt className="eyebrow text-muted">Lines covered</dt><dd className="tabular mt-1 font-serif text-[1.625rem] leading-tight">{report.stats.lines}</dd></div>
+            <div><dt className="eyebrow text-muted">Runs for</dt><dd className="tabular mt-1 font-serif text-[1.625rem] leading-tight">{clock(report.stats.seconds)}</dd></div>
+            <div><dt className="eyebrow text-muted">Timed by</dt><dd className="mt-1 font-serif text-[1.625rem] leading-tight">{report.stats.timedBy === "voice" ? "The voice" : "An estimate"}</dd></div>
+            <div><dt className="eyebrow text-muted">Cast</dt><dd className="mt-1 font-serif text-[1.625rem] leading-tight">{Object.keys(scenes.cast).length} characters</dd></div>
           </dl>
           {report.stats.timedBy === "estimate" && <p className="mt-4 max-w-2xl text-sm text-caution">These scenes were planned before the script was voiced, so their timing is an estimate. Plan them again to follow the voice.</p>}
           {report.style && <p className="mt-6 max-w-2xl text-muted"><span className="eyebrow mr-2 text-faint">Look</span>{report.style}</p>}
@@ -105,10 +105,10 @@ export function StoryboardView({ initial }: { initial: ProjectDetail }) {
 
           {open.length > 0 && (
             <section aria-labelledby="open-h" className="mt-10 max-w-3xl">
-              <h2 id="open-h" className="text-lg font-semibold text-caution">{open.length} for you to look at</h2>
+              <h2 id="open-h" className="font-serif text-[1.75rem] leading-tight tracking-[-0.015em] text-caution">{open.length} for you to look at</h2>
               <ul className="mt-3 space-y-1.5 text-sm">
                 {open.map((f, i) => (
-                  <li key={i} className="text-muted"><span className="tabular mr-2 font-semibold text-text">{f.sceneId}</span>{f.message}</li>
+                  <li key={i} className="text-muted"><span className="tabular mr-2 font-medium text-text">{f.sceneId}</span>{f.message}</li>
                 ))}
               </ul>
             </section>
@@ -118,26 +118,26 @@ export function StoryboardView({ initial }: { initial: ProjectDetail }) {
               <summary className="cursor-pointer select-none text-muted hover:text-text">What code changed in Claude's draft ({changed.length})</summary>
               <ul className="mt-3 space-y-1.5">
                 {changed.map((f, i) => (
-                  <li key={i} className="text-muted"><span className="tabular mr-2 font-semibold text-text">{f.sceneId}</span><span className="eyebrow mr-2 text-faint">{f.kind}</span>{f.message}</li>
+                  <li key={i} className="text-muted"><span className="tabular mr-2 font-medium text-text">{f.sceneId}</span><span className="eyebrow mr-2 text-faint">{f.kind}</span>{f.message}</li>
                 ))}
               </ul>
             </details>
           )}
 
           <section aria-labelledby="scenes-h" className="mt-14">
-            <h2 id="scenes-h" className="text-lg font-semibold">Scenes by loop</h2>
+            <h2 id="scenes-h" className="font-serif text-[1.75rem] leading-tight tracking-[-0.015em] text-text">Scenes by loop</h2>
             <div className="mt-6 space-y-10">
               {byLoop.map(([loop, list]) => (
                 <div key={loop}>
                   <h3 className="flex flex-wrap items-baseline gap-x-3 text-sm">
-                    <span className="tabular font-semibold">{loop}</span>
+                    <span className="tabular font-medium">{loop}</span>
                     <span className="text-muted">{title(loop)}</span>
-                    {mood(loop) && <span className="eyebrow text-faint">music: {mood(loop)}</span>}
+                    {mood(loop) && <span className="eyebrow text-muted">music: {mood(loop)}</span>}
                   </h3>
                   <ol className="mt-2 divide-y divide-hairline border-y border-hairline text-sm">
                     {list.map((s) => (
                       <li key={s.id} className="grid grid-cols-[3rem_5.5rem_1fr] gap-x-4 gap-y-0.5 py-2 md:grid-cols-[3rem_5.5rem_11rem_1fr_9rem]">
-                        <span className="tabular font-semibold">{s.id}</span>
+                        <span className="tabular font-medium">{s.id}</span>
                         <span className="tabular text-faint">{s.lineIds.length > 1 ? `${s.lineIds[0]} to ${s.lineIds.at(-1)!.split(".")[1]}` : s.lineIds[0]}</span>
                         <span className="text-text">{words(s.bg)}<span className="text-faint"> · {words(s.grade)}</span></span>
                         <span className="text-muted">
@@ -146,7 +146,7 @@ export function StoryboardView({ initial }: { initial: ProjectDetail }) {
                         </span>
                         <span className="text-faint md:text-right">
                           {words(s.camera)}
-                          {s.lineIds.some((l) => revealAt.has(l)) && <span className="ml-2 font-semibold text-accent">reveal</span>}
+                          {s.lineIds.some((l) => revealAt.has(l)) && <span className="ml-2 font-medium text-accent">reveal</span>}
                         </span>
                       </li>
                     ))}

@@ -68,7 +68,7 @@ export function VersionsPanel({ id, head, versions, busy, rollback }: { id: stri
                 <input type="checkbox" checked={ticked} onChange={() => toggle(v.n)} aria-label={`Compare version ${v.n}`} className="mt-1 size-4 shrink-0 cursor-pointer accent-[var(--color-accent)]" />
                 <div className="min-w-0 flex-1">
                   <p className="flex items-baseline gap-2 text-sm">
-                    <span className="tabular font-semibold">v{v.n}</span>
+                    <span className="tabular font-medium">v{v.n}</span>
                     <span className="min-w-0 truncate" title={v.label}>
                       {v.label}
                     </span>
@@ -79,7 +79,7 @@ export function VersionsPanel({ id, head, versions, busy, rollback }: { id: stri
                   </p>
                 </div>
                 {current ? (
-                  <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent">Current</span>
+                  <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-medium text-accent">Current</span>
                 ) : (
                   <button type="button" disabled={busy} onClick={() => rollback(v.n)} className={`${small.quiet} shrink-0 opacity-70 group-hover:opacity-100 focus-visible:opacity-100`} aria-label={`Roll back to version ${v.n}`}>
                     <RotateCcw aria-hidden size={13} /> Roll back
@@ -114,7 +114,7 @@ function Compare({ a, b, diff, onClose }: { a: number; b: number; diff: VersionD
   return (
     <section aria-label={`Version ${a} against version ${b}`} className="rounded-md bg-room p-3 ring-1 ring-inset ring-accent/50">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-sm font-semibold">
+        <h3 className="flex items-center gap-2 text-sm font-medium">
           <GitCompareArrows aria-hidden size={14} className="text-accent" /> v{a} → v{b}
         </h3>
         <button type="button" onClick={onClose} className={small.quiet}>
@@ -150,7 +150,7 @@ const Fields = ({ entries }: { entries: [string, string[]][] }) => (
   <ul className="space-y-0.5">
     {entries.map(([id, f]) => (
       <li key={id}>
-        <span className="font-semibold tabular">{id}</span> <span className="text-faint">{f.join(", ")}</span>
+        <span className="font-medium tabular">{id}</span> <span className="text-faint">{f.join(", ")}</span>
       </li>
     ))}
   </ul>

@@ -4,72 +4,105 @@
 @source "../lib";
 
 /*
- * Studio tokens, from legacy/web/app/globals.css (v1), adapted for the
- * story engine. See app/PRODUCT.md: a dark screening room (Majed edits in
- * the evening under warm, dim light), with the script set on paper where the
- * reading happens, and one accent (film-stock yellow) reserved for the
- * primary action, the current selection and "live".
+ * Kagu Video, in the Kagu Software language (kagusoftware.com, Kagu-website
+ * src/styles/site.css): premium, minimal, dark and black & white. White
+ * Maname serif for titles, Geist for everything you read, JetBrains Mono for
+ * small labels and numbers, white pill buttons, 1px lines, ASCII art as the
+ * software signal.
  *
- * Neutrals carry a barely-there warm tint (chroma <= 0.01). Depth comes from
- * lighter surfaces, not shadow. Contrast (WCAG 2.2 AA), room: text 16.7:1,
- * muted 8.4:1, faint 4.9:1, ink-on-accent 12.2:1. Paper (worst case across
- * paper, shade, select and the tints): ink 13.6:1, ink-muted 5.5:1,
- * danger-ink 5.3:1, ok-ink 5.4:1, caution-ink 4.9:1. paper-edge (1.4:1) is
- * for decorative dividers only; control boundaries on paper use ink-muted.
+ * The one departure from the site: Kagu Video is a tool with states. Green,
+ * amber and red (the dark Kagu admin values, desaturated) mark state only:
+ * done, out of date, failed. They never decorate. The accent is white.
+ *
+ * "paper" is the sheet the script is set on: a card one step above the room,
+ * the same surface as the site's project cards. The token names stayed so
+ * every screen moved with them.
+ *
+ * Contrast (WCAG 2.2 AA), worst case across room, raised and lifted: text
+ * 15.9:1, muted 6.3:1, faint 4.7:1, accent-ink on accent 17.7:1, edge 3.0:1
+ * (control boundaries), danger 6.0:1 on its wash. On the sheet: danger-ink
+ * 7.7:1, ok-ink 11.7:1, caution-ink 11.4:1. hairline and line-strong are
+ * decorative only.
  */
 @theme {
-  --color-room: oklch(0.165 0.006 85);
-  --color-raised: oklch(0.205 0.007 85);
-  --color-lifted: oklch(0.25 0.008 85);
-  --color-hairline: oklch(0.32 0.008 85);
-  --color-edge: oklch(0.52 0.01 85);
+  --color-room: oklch(0.145 0 0);
+  --color-raised: oklch(0.178 0 0);
+  --color-lifted: oklch(0.208 0 0);
+  --color-hairline: oklch(0.248 0 0);
+  --color-line-strong: oklch(0.321 0 0);
+  --color-edge: oklch(0.51 0 0);
 
-  --color-text: oklch(0.95 0.008 90);
-  --color-muted: oklch(0.74 0.01 85);
-  --color-faint: oklch(0.6 0.01 85);
+  --color-text: oklch(0.962 0 0);
+  --color-muted: oklch(0.69 0 0);
+  --color-faint: oklch(0.615 0 0);
 
-  --color-accent: oklch(0.87 0.165 92);
-  --color-accent-hover: oklch(0.91 0.15 94);
-  --color-accent-ink: oklch(0.2 0.03 90);
+  /* White is the accent: the primary pill, the current place, "live". */
+  --color-accent: oklch(0.962 0 0);
+  --color-accent-hover: oklch(0.99 0 0);
+  --color-accent-ink: oklch(0.145 0 0);
 
-  --color-danger: oklch(0.7 0.17 25);
-  --color-danger-wash: oklch(0.26 0.06 25);
-  --color-ok: oklch(0.76 0.13 155);
-  --color-caution: oklch(0.8 0.12 75);
+  --color-danger: oklch(0.7 0.15 32);
+  --color-danger-wash: oklch(0.23 0.035 30);
+  --color-ok: oklch(0.75 0.13 158);
+  --color-caution: oklch(0.79 0.12 75);
 
-  /* The page the script is set on. */
-  --color-paper: oklch(0.965 0.012 90);
-  --color-paper-shade: oklch(0.935 0.014 88);
-  --color-paper-edge: oklch(0.86 0.014 88);
-  --color-ink: oklch(0.23 0.01 85);
-  --color-ink-muted: oklch(0.47 0.012 85);
-  --color-select: oklch(0.925 0.075 94);
-  --color-danger-ink: oklch(0.5 0.17 27);
-  --color-danger-tint: oklch(0.93 0.035 27);
-  --color-ok-ink: oklch(0.46 0.11 155);
-  --color-ok-tint: oklch(0.93 0.04 155);
-  --color-caution-ink: oklch(0.5 0.11 70);
+  /* The sheet the script is set on. */
+  --color-paper: oklch(0.178 0 0);
+  --color-paper-shade: oklch(0.215 0 0);
+  --color-paper-edge: oklch(0.29 0 0);
+  --color-ink: oklch(0.962 0 0);
+  --color-ink-muted: oklch(0.69 0 0);
+  --color-select: oklch(0.3 0 0);
+  --color-danger-ink: oklch(0.77 0.12 32);
+  --color-danger-tint: oklch(0.24 0.035 30);
+  --color-ok-ink: oklch(0.83 0.11 158);
+  --color-ok-tint: oklch(0.24 0.035 158);
+  --color-caution-ink: oklch(0.84 0.1 78);
 
-  --font-sans: var(--font-mona), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-serif: var(--font-maname), "Iowan Old Style", Georgia, serif;
 
-  /* A tight product scale (1.2) for UI; titles step out of it on purpose. */
+  /* Product scale for the UI; display steps from the site (work-ghead, hero). */
   --text-xs: 0.75rem;
-  --text-xs--line-height: 1rem;
+  --text-xs--line-height: 1.1rem;
   --text-sm: 0.875rem;
-  --text-sm--line-height: 1.25rem;
-  --text-base: 1rem;
-  --text-base--line-height: 1.6rem;
-  --text-lg: 1.2rem;
-  --text-lg--line-height: 1.7rem;
+  --text-sm--line-height: 1.35rem;
+  --text-base: 0.96875rem;
+  --text-base--line-height: 1.6;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.6rem;
   --text-script: 1.125rem;
-  --text-script--line-height: 1.75rem;
-  --text-title: 2rem;
-  --text-title--line-height: 2.1rem;
-  --text-marquee: 3.5rem;
-  --text-marquee--line-height: 3.4rem;
+  --text-script--line-height: 1.8rem;
+  --text-title: clamp(1.75rem, 1.4rem + 1.1vw, 2.375rem);
+  --text-title--line-height: 1.08;
+  --text-marquee: clamp(2.375rem, 1.6rem + 2.6vw, 3.75rem);
+  --text-marquee--line-height: 1.06;
+  --text-hero: clamp(2.875rem, 1.4rem + 5.2vw, 6.5rem);
+  --text-hero--line-height: 1.04;
+
+  /* Soft, like the site's cards (14 to 20px) and pills. */
+  --radius: 8px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
 
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Names the ASCII engine and plain CSS read (the site's .site variables). */
+:root {
+  --mono: var(--font-mono);
+  --serif: var(--font-serif);
+  --ink: var(--color-text);
+  --muted: var(--color-muted);
+  --line: var(--color-hairline);
+  --line-strong: var(--color-line-strong);
 }
 
 @layer base {
@@ -77,15 +110,17 @@
     background: var(--color-room);
     color: var(--color-text);
     color-scheme: dark;
-    font-kerning: normal;
+    scrollbar-gutter: stable;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   body {
     min-height: 100dvh;
     font-family: var(--font-sans);
-    /* Light text on dark reads thinner: a hair more tracking and leading. */
-    letter-spacing: 0.005em;
+    font-size: var(--text-base);
+    line-height: 1.6;
   }
 
   h1, h2, h3 { text-wrap: balance; }
@@ -94,65 +129,134 @@
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 3px;
-    border-radius: 2px;
+    border-radius: 6px;
   }
-  /* On paper, yellow has no contrast: focus is ink. */
-  .paper :focus-visible { outline-color: var(--color-ink); }
 
   ::selection {
-    background: var(--color-accent);
-    color: var(--color-accent-ink);
+    background: oklch(1 0 0 / 0.22);
+    color: var(--color-text);
   }
+
+  code, kbd, samp { font-family: var(--font-mono); }
+
+  /* Thin dark scrollbars, as on the site. */
+  * { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
 }
 
 @layer components {
-  /* Film-title type: Mona Sans at its narrowest width, heavy. Titles only. */
+  /* Display type: the Maname serif, white, regular. Room for its tall ascenders and deep descenders. */
   .title-card {
-    font-variation-settings: "wdth" 75;
-    font-weight: 800;
-    letter-spacing: -0.01em;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    color: var(--color-text);
+    font-variant-ligatures: no-common-ligatures;
+    padding-block: 0.1em 0.12em;
+    overflow-wrap: break-word;
   }
+  .title-card em { font-style: normal; color: var(--color-muted); }
 
-  /* Short tracked capitals for section labels. */
+  /* Small mono capitals: "01 / Group" (the site's hlabel, work-idx). */
   .eyebrow {
-    font-size: var(--text-xs);
-    line-height: var(--text-xs--line-height);
-    font-weight: 600;
-    letter-spacing: 0.1em;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.1rem;
+    font-weight: 400;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
-    font-variation-settings: "wdth" 110;
   }
 
+  /* Ids, counts, timecodes. */
+  .mono { font-family: var(--font-mono); letter-spacing: 0; }
   .tabular { font-variant-numeric: tabular-nums; }
+
+  /* An outlined mono pill (the site's work-tags). */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 999px;
+    padding: 0.1rem 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
+    line-height: 1.7;
+    color: var(--color-muted);
+  }
 
   .paper {
     background: var(--color-paper);
     color: var(--color-ink);
-    color-scheme: light;
-    letter-spacing: 0;
+    color-scheme: dark;
   }
-  .paper ::selection { background: var(--color-select); color: var(--color-ink); }
+
+  /* Cheap glass: translucent fill, hairline highlight, inner sheen; no blur. */
+  .glass {
+    background: linear-gradient(180deg, oklch(1 0 0 / 0.07), oklch(1 0 0 / 0.025));
+    border: 1px solid oklch(1 0 0 / 0.1);
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.12), inset 0 -1px 0 oklch(1 0 0 / 0.03), 0 20px 60px -30px oklch(0 0 0 / 0.9);
+  }
+  /* A real blur: small surfaces only (the header). */
+  .glass-blur {
+    background: linear-gradient(180deg, oklch(0.2 0 0 / 0.72), oklch(0.145 0 0 / 0.62));
+    -webkit-backdrop-filter: blur(14px) saturate(120%);
+    backdrop-filter: blur(14px) saturate(120%);
+  }
+
+  /* Header link: a 1px rule grows in under it (site-header__links). */
+  .link-nav { position: relative; transition: color 200ms; }
+  .link-nav::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -3px;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 350ms var(--ease-out-expo);
+  }
+  .link-nav:hover::after,
+  .link-nav:focus-visible::after,
+  .link-nav[aria-current]::after { transform: scaleX(1); }
+
+  /* A display line that rises out of its own mask, once, on mount. */
+  .rise { display: inline-block; overflow: hidden; vertical-align: bottom; padding-block: 0.12em 0.16em; margin-block: -0.12em -0.16em; }
+  .rise > span { display: inline-block; animation: rise 1000ms var(--ease-out-expo) both; animation-delay: calc(var(--i, 0) * 60ms); }
+
+  /* Out-of-date hatching, wherever "stale" needs a texture and not only a colour. */
+  .hatch { background: repeating-linear-gradient(135deg, var(--color-caution) 0 3px, transparent 3px 7px); }
 }
 
-/* Indeterminate progress: a slow sweep. Static under reduced motion. */
 @keyframes sweep {
   from { transform: translateX(-100%); }
   to { transform: translateX(250%); }
 }
-/* Something that should only show if it lingers: fades in after its delay. */
 @keyframes appear {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+@keyframes rise {
+  from { transform: translateY(110%); }
+  to { transform: translateY(0); }
+}
+@keyframes enter {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
 }
 @keyframes flash {
   from { background-color: var(--color-select); }
   to { background-color: transparent; }
 }
 .flash { animation: flash 1.6s var(--ease-out-quart); }
+.enter { animation: enter 800ms var(--ease-out-quint) both; animation-delay: calc(var(--i, 0) * 70ms); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }

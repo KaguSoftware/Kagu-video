@@ -23,7 +23,7 @@ export function CommentBlock({ comment: c, current, scriptLocked, busy, onDecide
   return (
     <aside aria-label={`${meta.word} on ${c.lineIds.join(", ")}`} className={`my-2 ml-[4.75rem] mr-2 rounded-md px-4 py-3 ring-1 ring-inset ${open ? "bg-paper-shade ring-paper-edge" : "bg-transparent ring-paper-edge/70 opacity-75"}`}>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
-        <span className={`font-semibold ${c.severity === "blocker" ? "text-danger-ink" : "text-ink"}`}>
+        <span className={`font-medium ${c.severity === "blocker" ? "text-danger-ink" : "text-ink"}`}>
           <span aria-hidden>{meta.mark} </span>
           {meta.word}
           {kind && ` · ${kind}`}
@@ -33,14 +33,14 @@ export function CommentBlock({ comment: c, current, scriptLocked, busy, onDecide
         {!open && <span className="eyebrow text-ink-muted">{c.status}</span>}
         {c.answers.length > 0 && <span className="text-ink-muted">answers {c.answers.join(", ")}</span>}
       </div>
-      <p className="mt-1 text-sm font-semibold text-ink">{c.title.replace(/^(Wrong|Unverifiable): /, "")}</p>
+      <p className="mt-1 text-sm font-medium text-ink">{c.title.replace(/^(Wrong|Unverifiable): /, "")}</p>
       {c.message && <p className="mt-0.5 text-sm text-ink-muted">{c.message}</p>}
 
       {c.proposal.length > 0 && (
         <ol className="mt-2.5 space-y-2">
           {c.proposal.map((p) => (
             <li key={p.id} className="grid grid-cols-[3rem_minmax(0,1fr)] gap-x-2 text-sm">
-              <span className="tabular row-span-2 pt-0.5 text-xs font-semibold text-ink-muted">{p.id}</span>
+              <span className="tabular row-span-2 pt-0.5 text-xs font-medium text-ink-muted">{p.id}</span>
               <del className="rounded-sm bg-danger-tint px-1.5 py-0.5 text-danger-ink decoration-danger-ink/60">{p.before}</del>
               <ins className="mt-1 rounded-sm bg-ok-tint px-1.5 py-0.5 text-ink no-underline">
                 {p.text}

@@ -17,7 +17,7 @@ export function ReelCutSection({ project, state, blocked, jobs, lastFinished, on
   if (from) {
     return (
       <section aria-labelledby="cut-h" className="border-t border-hairline pt-6">
-        <h2 id="cut-h" className="text-lg font-semibold">
+        <h2 id="cut-h" className="font-serif text-[1.75rem] leading-tight tracking-[-0.015em] text-text">
           A Reel cut of{" "}
           <Link href={`/p/${from.parent}/export`} className="underline underline-offset-4 hover:text-accent">
             {from.parent}
@@ -30,13 +30,13 @@ export function ReelCutSection({ project, state, blocked, jobs, lastFinished, on
           <dl className="mt-4 max-w-prose space-y-2 text-sm">
             {from.cut.hook && (
               <div>
-                <dt className="eyebrow text-faint">New first line · {from.newLines.hook}</dt>
+                <dt className="eyebrow text-muted">New first line · {from.newLines.hook}</dt>
                 <dd className="mt-1 text-text">{from.cut.hook.text}</dd>
               </div>
             )}
             {from.cut.ending && (
               <div>
-                <dt className="eyebrow text-faint">New last line · {from.newLines.ending}</dt>
+                <dt className="eyebrow text-muted">New last line · {from.newLines.ending}</dt>
                 <dd className="mt-1 text-text">{from.cut.ending.text}</dd>
               </div>
             )}
@@ -57,7 +57,7 @@ export function ReelCutSection({ project, state, blocked, jobs, lastFinished, on
 
   return (
     <section aria-labelledby="cut-h" className="border-t border-hairline pt-6">
-      <h2 id="cut-h" className="text-lg font-semibold">
+      <h2 id="cut-h" className="font-serif text-[1.75rem] leading-tight tracking-[-0.015em] text-text">
         Cut a Reel from this video
       </h2>
       <p className="mt-2 max-w-prose text-sm text-muted">
@@ -78,7 +78,7 @@ export function ReelCutSection({ project, state, blocked, jobs, lastFinished, on
           {state.links.reels.map((r) => (
             <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-2.5 text-sm">
               <span>
-                <span className="font-semibold">{r.id}</span> <span className="tabular text-muted">{r.seconds ? clock(r.seconds) : ""} from loop {r.loopId}</span>
+                <span className="font-medium">{r.id}</span> <span className="tabular text-muted">{r.seconds ? clock(r.seconds) : ""} from loop {r.loopId}</span>
               </span>
               <span className="flex gap-4">
                 <Link href={`/p/${r.id}/export`} className="text-text underline underline-offset-4 hover:text-accent">

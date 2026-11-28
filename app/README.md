@@ -6,7 +6,7 @@ nine steps of `docs/PLAN.md` section 2; each step is a page.
 | # | Step | Route | |
 | --- | --- | --- | --- |
 | | Stories | `/` | Every story with its current step and that step's state |
-| | New | `/new` | Writes the brief |
+| | New | `/new` | Writes the brief: Story (the channel's narrated stories) or Self-branding (videos about Kagu: the Kagu mark and a client, with real screens of the work), then the topic |
 | 1 | Brief | `/p/[id]/brief` | The brief, read back |
 | 2 | Story | `/p/[id]` | Three master loop options, then the story: tension graph, loop map |
 | 3 | Review | `/p/[id]/review` | Fact-check and critic scores by round |
@@ -135,5 +135,12 @@ that renders the video. Media (the preview, takes, the export and its
 thumbnails) is served by the worker with byte ranges, through the same
 `/api/worker/*` proxy.
 
-Design context is in `PRODUCT.md`; the tokens in `app/globals.css` and the
-control vocabulary in `components/ui.ts` come from `legacy/web/`.
+Design context is in `PRODUCT.md`. The look is the Kagu Software site's
+(kagusoftware.com, `KaguSoftware/Kagu-website`, `src/styles/site.css`): black
+and white, Maname titles, Geist text, JetBrains Mono labels, white pill
+buttons, a floating glass header. The tokens are in `app/globals.css`, the
+control vocabulary in `components/ui.ts`, the mark, labels and rising titles in
+`components/brand.tsx`. `components/ascii/` is the site's ASCII engine (the
+canvas renderer only, no WebGL): `AsciiWord` draws the Stories title,
+`AsciiLogo` the turning mark (empty state) and the shattered one (helper
+offline). Green, amber and red mark state only; the accent is white.

@@ -25,18 +25,18 @@ function Brief({ id, p }: { id: string; p: ProjectDetail }) {
     ...(b.notes ? ([["Direction", b.notes]] as [string, string][]) : []),
   ];
   return (
-    <div className="mx-auto max-w-6xl px-6 pb-24 pt-12">
+    <div className="mx-auto max-w-[1240px] px-6 pb-24 pt-12">
       <StepHead stepKey="brief" stage={p.pipeline.stages[0]!} title="The brief">
         <Link href="/new" className={button.secondary}>Start another story</Link>
       </StepHead>
       <section aria-labelledby="sentence-h" className="mt-12 max-w-3xl">
-        <h2 id="sentence-h" className="eyebrow text-faint">The sentence</h2>
-        <p className="mt-3 text-title font-semibold leading-tight">{b.sentence}</p>
-        <dl className="mt-10 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-[8rem_1fr]">
+        <h2 id="sentence-h" className="eyebrow text-muted">The sentence</h2>
+        <p className="title-card mt-3 text-title">{b.sentence}</p>
+        <dl className="mt-10 grid border-t border-hairline sm:grid-cols-[9rem_1fr]">
           {rows.map(([k, v]) => (
             <div key={k} className="contents">
-              <dt className="eyebrow pt-0.5 text-faint">{k}</dt>
-              <dd className="text-text">{v}</dd>
+              <dt className="eyebrow border-b border-hairline pb-0 pt-4 text-muted sm:pb-4">{k}</dt>
+              <dd className="border-b border-hairline pb-4 pt-1 text-text sm:pt-3.5">{v}</dd>
             </div>
           ))}
         </dl>

@@ -16,7 +16,7 @@ export function UsageLine({ usage }: { usage: ProjectDetail["usage"] }) {
       </summary>
       <table className="tabular mt-3 text-left">
         <thead>
-          <tr><th className="pr-6 font-semibold">Step</th><th className="pr-6 font-semibold">Calls</th><th className="pr-6 font-semibold">Out</th><th className="pr-6 font-semibold">Context</th><th className="pr-6 font-semibold">Time</th><th className="font-semibold">≈ $</th></tr>
+          <tr><th className="pr-6 font-medium">Step</th><th className="pr-6 font-medium">Calls</th><th className="pr-6 font-medium">Out</th><th className="pr-6 font-medium">Context</th><th className="pr-6 font-medium">Time</th><th className="font-medium">≈ $</th></tr>
         </thead>
         <tbody>
           {Object.entries(usage.byStep).map(([k, s]) => (

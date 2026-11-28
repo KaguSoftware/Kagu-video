@@ -21,6 +21,7 @@ import { ShotsPanel } from "./shots-panel";
 import { Timeline, ZOOMS } from "./timeline";
 import { VersionsPanel } from "./versions-panel";
 import { VerdictResponse, useShots } from "@/lib/custom-shots";
+import { Label } from "@/components/brand";
 
 type Tab = "edit" | "flags" | "shots" | "versions";
 type Waiting = { job: string; label: string; t0: number; kind: "edit" | "render" | "export" | "claude" };
@@ -328,7 +329,7 @@ export function EditorView({ initial }: { initial: ProjectDetail }) {
       <div className="mx-auto max-w-[1440px] px-6 pb-24 pt-10">
         <EditorHead stage={stage} />
         <section className="mt-12 max-w-xl">
-          <h2 className="text-lg font-semibold">The editor can't open this story yet</h2>
+          <h2 className="font-serif text-[1.75rem] leading-tight tracking-[-0.015em] text-text">The editor can't open this story yet</h2>
           <p className="mt-2 text-muted">{renderStage.status === "waiting" ? "It works on the voiced, storyboarded project. Finish the steps before it, then come back." : loadError}</p>
           <Link href={`/p/${id}/${renderStage.status === "waiting" ? "storyboard" : "render"}`} className={`${button.secondary} mt-6`}>
             Go to the step before
@@ -354,7 +355,7 @@ export function EditorView({ initial }: { initial: ProjectDetail }) {
               <p>
                 {dirtyP.scenes ? (
                   <>
-                    <span className="font-semibold">
+                    <span className="font-medium">
                       {dirtyP.scenes} scene{dirtyP.scenes > 1 ? "s" : ""} to redraw
                     </span>
                     <span className="text-muted"> · about {clock(estP)}</span>
@@ -419,7 +420,7 @@ export function EditorView({ initial }: { initial: ProjectDetail }) {
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm">
             <div role="radiogroup" aria-label="What the player shows" className="flex h-8 rounded-md ring-1 ring-inset ring-edge">
               {(["draft", "render"] as const).map((k) => (
-                <button key={k} type="button" role="radio" aria-checked={source === k} disabled={k === "render" && !preview} onClick={() => setSource(k)} className={`rounded-md px-3 text-xs font-semibold disabled:opacity-40 ${source === k ? "bg-lifted text-text" : "text-muted hover:text-text"}`}>
+                <button key={k} type="button" role="radio" aria-checked={source === k} disabled={k === "render" && !preview} onClick={() => setSource(k)} className={`rounded-md px-3 text-xs font-medium disabled:opacity-40 ${source === k ? "bg-lifted text-text" : "text-muted hover:text-text"}`}>
                   {k === "draft" ? "Draft, drawn live" : "Last render"}
                 </button>
               ))}
@@ -448,7 +449,7 @@ export function EditorView({ initial }: { initial: ProjectDetail }) {
               document.getElementById(`tab-${next}`)?.focus();
             }}>
               {(["edit", "flags", "shots", "versions"] as const).map((k) => (
-                <button key={k} id={`tab-${k}`} type="button" role="tab" aria-selected={tab === k} aria-controls={`panel-${k}`} tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)} className={`-mb-px border-b-2 px-2.5 pb-2 pt-1.5 text-sm font-semibold transition-colors duration-150 ${tab === k ? "border-accent text-text" : "border-transparent text-muted hover:text-text"}`}>
+                <button key={k} id={`tab-${k}`} type="button" role="tab" aria-selected={tab === k} aria-controls={`panel-${k}`} tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)} className={`-mb-px border-b-2 px-2.5 pb-2 pt-1.5 text-sm font-medium transition-colors duration-150 ${tab === k ? "border-accent text-text" : "border-transparent text-muted hover:text-text"}`}>
                   {k === "edit" ? "Edit" : k === "flags" ? `Flags${flagCount ? ` · ${flagCount}` : ""}` : k === "shots" ? `Shots${shots?.live ? ` · ${shots.live}` : ""}` : `Versions${versions.head ? ` · ${versions.head}` : ""}`}
                 </button>
               ))}
@@ -542,8 +543,8 @@ export function EditorView({ initial }: { initial: ProjectDetail }) {
 function EditorHead({ stage }: { stage: ProjectDetail["pipeline"]["stages"][number] }) {
   return (
     <header className="min-w-0">
-      <p className="eyebrow text-faint">Step 8 of 9 · Your call</p>
-      <h1 className="title-card mt-1 text-title">Editor</h1>
+      <Label n={8}>Editor · Your call</Label>
+      <h1 className="title-card mt-1 text-title">The editor</h1>
       <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
         <StatusMark stage={stage} />
         <span className="text-muted">{stage.note}</span>
@@ -556,7 +557,7 @@ function Overview({ onBeat }: { onBeat: () => void }) {
   return (
     <div className="space-y-5 text-sm">
       <div>
-        <h3 className="font-semibold">Pick something on the timeline</h3>
+        <h3 className="font-medium">Pick something on the timeline</h3>
         <p className="mt-1 text-muted">A scene to swap its shot, ask Claude for new versions, move or delete it. A voice line to change its words or energy (only that line is voiced again). A word, at 64 px/s and closer, for a sound effect or a voice effect on that word.</p>
       </div>
       <button type="button" onClick={onBeat} className={button.secondary}>
@@ -583,7 +584,7 @@ function Shortcuts() {
     <ul aria-label="Keyboard shortcuts" className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-faint">
       {KEYS.map(([k, v]) => (
         <li key={k}>
-          <kbd className="mr-1.5 rounded bg-raised px-1.5 py-0.5 font-sans font-semibold text-muted ring-1 ring-inset ring-hairline">{k}</kbd>
+          <kbd className="mr-1.5 rounded bg-raised px-1.5 py-0.5 font-sans font-medium text-muted ring-1 ring-inset ring-hairline">{k}</kbd>
           {v}
         </li>
       ))}

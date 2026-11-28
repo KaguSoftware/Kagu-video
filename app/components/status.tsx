@@ -23,7 +23,7 @@ export function StatusMark({ stage, className = "" }: { stage: Pick<StageState, 
       ) : (
         <Circle aria-hidden size={13} strokeWidth={2} />
       )}
-      <span className="font-semibold">{word}</span>
+      <span className="font-mono tracking-[-0.01em]">{word}</span>
     </span>
   );
 }

@@ -1,0 +1,50 @@
+/* ASCII-art primitives, from the Kagu Software site (src/components/ascii/ascii.css). */
+
+/* canvas character field (AsciiField) */
+.ascii-field {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ascii-field canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  font-family: var(--mono);
+}
+
+/*
+  serif word in dense ASCII (AsciiWord): fills the container width, capped by
+  --aw-max height; --ar (width / height) is set inline from the measured
+  word, so the box is reserved before the canvas draws.
+*/
+.ascii-word {
+  --aw-max: clamp(96px, 15vw, 210px);
+  position: relative;
+  display: block;
+  width: min(100%, calc(var(--aw-max) * var(--ar, 4)));
+  aspect-ratio: var(--ar, 4);
+  container-type: inline-size;
+  user-select: none;
+}
+.ascii-word__fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: calc(100cqw / var(--ar, 4) * 0.82);
+  line-height: 1;
+  color: oklch(1 0 0 / 0.06);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* <AsciiLogo>: fills its parent (size the parent: height or aspect-ratio) */
+.ascii-logo {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}

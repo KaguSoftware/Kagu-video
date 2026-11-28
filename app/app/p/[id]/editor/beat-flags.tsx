@@ -30,13 +30,13 @@ export function BeatPanel({ t, line, busy, onSend, onClose }: { t: Timeline; lin
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <div role="radiogroup" aria-label="Where" className="flex h-8 rounded-md ring-1 ring-inset ring-edge">
             {(["before", "after"] as const).map((s) => (
-              <button key={s} type="button" role="radio" aria-checked={side === s} onClick={() => setSide(s)} className={`rounded-md px-2.5 text-xs font-semibold ${side === s ? "bg-lifted text-text" : "text-muted hover:text-text"}`}>
+              <button key={s} type="button" role="radio" aria-checked={side === s} onClick={() => setSide(s)} className={`rounded-md px-2.5 text-xs font-medium ${side === s ? "bg-lifted text-text" : "text-muted hover:text-text"}`}>
                 {s}
               </button>
             ))}
           </div>
           <span className="min-w-0 text-muted">
-            <span className="font-semibold tabular text-text">{line.id}</span> at {timecode(Math.round(line.offset * t.fps), t.fps)}
+            <span className="font-medium tabular text-text">{line.id}</span> at {timecode(Math.round(line.offset * t.fps), t.fps)}
           </span>
         </div>
         <p className="line-clamp-2 text-sm text-faint">“{line.text}”</p>
@@ -59,7 +59,7 @@ export function FlagsPanel({ flags, setFlag, busy, onSend, onJump }: { flags: Re
       <div className="space-y-2 text-sm text-muted">
         <p>Nothing flagged.</p>
         <p>
-          Watching through and a shot is wrong? Select it and press <kbd className="rounded bg-lifted px-1.5 py-0.5 text-xs font-semibold text-text">F</kbd>, or use “Misgenerated?” under the scene. Collect them here and send them to Claude together: one call fixes them all.
+          Watching through and a shot is wrong? Select it and press <kbd className="rounded bg-lifted px-1.5 py-0.5 text-xs font-medium text-text">F</kbd>, or use “Misgenerated?” under the scene. Collect them here and send them to Claude together: one call fixes them all.
         </p>
       </div>
     );
@@ -69,7 +69,7 @@ export function FlagsPanel({ flags, setFlag, busy, onSend, onJump }: { flags: Re
         {ids.map((id) => (
           <li key={id} className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <button type="button" onClick={() => onJump(id)} className="flex items-center gap-2 rounded-sm text-sm font-semibold hover:text-accent">
+              <button type="button" onClick={() => onJump(id)} className="flex items-center gap-2 rounded-sm text-sm font-medium hover:text-accent">
                 <Flag aria-hidden size={13} className="text-caution" /> {id}
               </button>
               <button type="button" onClick={() => setFlag(id, null)} aria-label={`Unflag ${id}`} className="grid size-7 place-items-center rounded-md text-faint hover:bg-lifted hover:text-text">

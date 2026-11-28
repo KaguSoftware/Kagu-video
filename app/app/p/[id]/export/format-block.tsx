@@ -71,7 +71,7 @@ export function FormatBlock(p: {
       <div className="flex items-start gap-4">
         <Frame tall={p.tall} />
         <div className="min-w-0">
-          <h2 id={headingId} className="text-lg font-semibold">
+          <h2 id={headingId} className="font-serif text-[1.75rem] leading-tight tracking-[-0.015em] text-text">
             {p.title}
           </h2>
           <p className="mt-1 text-sm text-muted">{p.spec}</p>
@@ -112,39 +112,39 @@ export function FormatBlock(p: {
           <p className="tabular break-all font-mono text-xs text-faint">{p.made.file}</p>
           <dl className="mt-4 grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
             <div>
-              <dt className="eyebrow text-faint">Size</dt>
-              <dd className="tabular mt-1 text-lg font-semibold">{mb(m.sizeBytes)}</dd>
+              <dt className="eyebrow text-muted">Size</dt>
+              <dd className="tabular mt-1 font-serif text-[1.625rem] leading-tight">{mb(m.sizeBytes)}</dd>
               <dd className="tabular text-xs text-faint">{e.capMB ? `of ${e.capMB} MB allowed` : ""}</dd>
             </div>
             <div>
-              <dt className="eyebrow text-faint">Length</dt>
-              <dd className="tabular mt-1 text-lg font-semibold">{clock(m.durationS)}</dd>
+              <dt className="eyebrow text-muted">Length</dt>
+              <dd className="tabular mt-1 font-serif text-[1.625rem] leading-tight">{clock(m.durationS)}</dd>
             </div>
             <div>
-              <dt className="eyebrow text-faint">Picture</dt>
-              <dd className="tabular mt-1 text-lg font-semibold">
+              <dt className="eyebrow text-muted">Picture</dt>
+              <dd className="tabular mt-1 font-serif text-[1.625rem] leading-tight">
                 {m.video.width}×{m.video.height}
               </dd>
               <dd className="tabular text-xs text-faint">{m.video.fps} frames a second</dd>
             </div>
             <div>
-              <dt className="eyebrow text-faint">Made in</dt>
-              <dd className="tabular mt-1 text-lg font-semibold">{clock(p.made.timings.totalMs / 1000)}</dd>
+              <dt className="eyebrow text-muted">Made in</dt>
+              <dd className="tabular mt-1 font-serif text-[1.625rem] leading-tight">{clock(p.made.timings.totalMs / 1000)}</dd>
             </div>
           </dl>
           <ul className="mt-5 space-y-1.5 text-sm text-muted">
             <li>
-              <span className="font-semibold text-text">Video</span> {m.video.codec.toUpperCase()} {m.video.profile}, CRF {e.crf}, {m.video.kbps.toLocaleString("en-GB")} kb/s
+              <span className="font-medium text-text">Video</span> {m.video.codec.toUpperCase()} {m.video.profile}, CRF {e.crf}, {m.video.kbps.toLocaleString("en-GB")} kb/s
             </li>
             <li>
-              <span className="font-semibold text-text">Sound</span> {m.audio ? `${m.audio.codec.toUpperCase()}, ${m.audio.kbps} kb/s, ${m.audio.channels === 2 ? "stereo" : `${m.audio.channels} ch`}` : "none"}
+              <span className="font-medium text-text">Sound</span> {m.audio ? `${m.audio.codec.toUpperCase()}, ${m.audio.kbps} kb/s, ${m.audio.channels === 2 ? "stereo" : `${m.audio.channels} ch`}` : "none"}
             </li>
             <li>
-              <span className="font-semibold text-text">Size check</span>{" "}
+              <span className="font-medium text-text">Size check</span>{" "}
               {e.reencoded ? `the first pass was ${e.firstPassMB} MB, over the ${e.capMB} MB cap, so it was encoded once more at CRF ${e.crf}` : `${e.firstPassMB} MB on the first pass${e.capMB ? `, under the ${e.capMB} MB cap` : ""}`}
             </li>
             <li>
-              <span className="font-semibold text-text">Streams before it finishes downloading</span> {m.fastStart ? "yes" : "no"}
+              <span className="font-medium text-text">Streams before it finishes downloading</span> {m.fastStart ? "yes" : "no"}
             </li>
           </ul>
           {p.stale && <p className="mt-4 text-sm text-caution">The scenes, voice or sound changed after this export. Export again to match.</p>}

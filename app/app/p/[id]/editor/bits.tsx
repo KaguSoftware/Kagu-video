@@ -22,7 +22,7 @@ export function LibrarySelect<T extends string>({
   const desc = value ? options[value]?.description : undefined;
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className="flex items-baseline justify-between gap-2 text-xs font-semibold text-muted">
+      <label htmlFor={id} className="flex items-baseline justify-between gap-2 text-xs font-medium text-muted">
         {label}
         {changed && <span className="font-normal text-accent">changed</span>}
       </label>
@@ -49,7 +49,7 @@ export function Section({ title, aside, children, className = "" }: { title: str
   return (
     <section aria-labelledby={id} className={`border-t border-hairline pt-4 ${className}`}>
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h3 id={id} className="eyebrow text-faint">
+        <h3 id={id} className="eyebrow text-muted">
           {title}
         </h3>
         {aside}
@@ -88,10 +88,10 @@ export function Pips({ value, onChange, label = "Energy" }: { value: number; onC
 
 /** A small, quiet text button for secondary actions inside the inspector. */
 export const small = {
-  primary: "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-accent px-3 text-sm font-semibold text-accent-ink transition-colors duration-150 hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50",
-  secondary: "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-sm font-semibold text-text ring-1 ring-inset ring-edge transition-colors duration-150 hover:bg-lifted disabled:cursor-not-allowed disabled:opacity-50",
-  quiet: "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2 text-sm font-semibold text-muted transition-colors duration-150 hover:bg-lifted hover:text-text disabled:cursor-not-allowed disabled:opacity-50",
-  danger: "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-sm font-semibold text-danger ring-1 ring-inset ring-danger/50 transition-colors duration-150 hover:bg-danger-wash disabled:cursor-not-allowed disabled:opacity-50",
+  primary: "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-accent px-3 text-sm font-medium text-accent-ink transition-colors duration-150 hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50",
+  secondary: "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-sm font-medium text-text ring-1 ring-inset ring-edge transition-colors duration-150 hover:bg-lifted disabled:cursor-not-allowed disabled:opacity-50",
+  quiet: "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2 text-sm font-medium text-muted transition-colors duration-150 hover:bg-lifted hover:text-text disabled:cursor-not-allowed disabled:opacity-50",
+  danger: "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-sm font-medium text-danger ring-1 ring-inset ring-danger/50 transition-colors duration-150 hover:bg-danger-wash disabled:cursor-not-allowed disabled:opacity-50",
 };
 
 export const textField =

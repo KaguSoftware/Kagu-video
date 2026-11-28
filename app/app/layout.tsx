@@ -1,40 +1,31 @@
-import type { Metadata } from "next";
-import { Mona_Sans } from "next/font/google";
-import Link from "next/link";
+import type { Metadata, Viewport } from "next";
+import { Geist, JetBrains_Mono, Maname } from "next/font/google";
+import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
-// One family carries everything: its width axis gives title cards (condensed,
-// heavy) and plain interface text without a second typeface.
-const mona = Mona_Sans({ subsets: ["latin"], axes: ["wdth"], variable: "--font-mona", display: "swap" });
+// The Kagu Software fonts (Kagu-website src/lib/siteFonts.ts): Maname for
+// titles, Geist for everything you read, JetBrains Mono for small labels,
+// ids, timecodes and the ASCII art.
+const maname = Maname({ subsets: ["latin", "latin-ext"], weight: "400", variable: "--font-maname", display: "swap" });
+const geist = Geist({ subsets: ["latin", "latin-ext"], variable: "--font-geist", display: "swap" });
+const jetbrains = JetBrains_Mono({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "700"], variable: "--font-jetbrains", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "Kagu Video", template: "%s · Kagu Video" },
-  description: "Story engine: from one sentence to a locked script.",
+  description: "One sentence in, a finished story video out.",
   robots: { index: false, follow: false },
 };
 
+export const viewport: Viewport = { themeColor: "#0a0a0a" };
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={mona.variable}>
+    <html lang="en" className={`${maname.variable} ${geist.variable} ${jetbrains.variable}`}>
       <body>
-        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-accent focus:px-3 focus:py-2 focus:text-accent-ink">
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-full focus:bg-text focus:px-4 focus:py-2 focus:text-sm focus:text-room">
           Skip to content
         </a>
-        <header className="sticky top-0 z-30 border-b border-hairline bg-room/95 backdrop-blur-[2px]">
-          <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-6 px-6">
-            <Link href="/" className="title-card text-lg tracking-wide text-text hover:text-accent">
-              KAGU VIDEO
-            </Link>
-            <nav aria-label="Main" className="flex items-center gap-1 text-sm">
-              <Link href="/" className="rounded-md px-3 py-1.5 text-muted hover:bg-raised hover:text-text">
-                Stories
-              </Link>
-              <Link href="/new" className="rounded-md px-3 py-1.5 text-muted hover:bg-raised hover:text-text">
-                New story
-              </Link>
-            </nav>
-          </div>
-        </header>
+        <SiteHeader />
         <main id="main">{children}</main>
       </body>
     </html>

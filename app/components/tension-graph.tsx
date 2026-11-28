@@ -57,19 +57,19 @@ export function TensionGraph({ graph, wpm, height = 200, compact = false, lineTe
         ))}
         {graph.loops.map((l) => (
           <span key={l.loopId} className="absolute bottom-0 -translate-x-1/2 truncate text-center" style={{ left: `${((x(l.start) + x(l.end)) / 2 / W) * 100}%`, maxWidth: `${((x(l.end) - x(l.start)) / W) * 100}%` }}>
-            <span className="tabular block text-xs font-semibold text-text">{l.loopId}</span>
+            <span className="tabular block text-xs font-medium text-text">{l.loopId}</span>
             {!compact && <span className="block truncate text-xs text-faint">{l.title}</span>}
           </span>
         ))}
         {long.map((g, i) => (
-          <span key={i} className="absolute top-0 -translate-x-1/2 whitespace-nowrap rounded-sm bg-danger px-1 text-[0.6875rem] font-semibold text-room" style={{ left: `clamp(3.5rem, ${((x(g.start) + x(g.end)) / 2 / W) * 100}%, calc(100% - 3.5rem))` }}>
+          <span key={i} className="absolute top-0 -translate-x-1/2 whitespace-nowrap rounded-sm bg-danger px-1 text-[0.6875rem] font-medium text-room" style={{ left: `clamp(3.5rem, ${((x(g.start) + x(g.end)) / 2 / W) * 100}%, calc(100% - 3.5rem))` }}>
             {Math.round(g.end - g.start)} s, no question
           </span>
         ))}
       </div>
       {hp && (
         <figcaption className="pointer-events-none absolute z-10 w-64 -translate-x-1/2 rounded-md bg-lifted px-3 py-2 text-xs shadow-lg ring-1 ring-hairline" style={{ left: `clamp(8rem, ${(x(hp.t) / W) * 100}%, calc(100% - 8rem))`, top: Math.max(0, y(hp.value) - 74) }}>
-          <span className="tabular font-semibold text-text">{hp.lineId}</span>
+          <span className="tabular font-medium text-text">{hp.lineId}</span>
           <span className="tabular text-faint"> · {clock(hp.t)}{hp.headfake ? " · head fake" : hp.rehook ? " · rehook" : ""}</span>
           {lineText?.(hp.lineId) && <span className="mt-0.5 line-clamp-2 block text-muted">{lineText(hp.lineId)}</span>}
         </figcaption>
