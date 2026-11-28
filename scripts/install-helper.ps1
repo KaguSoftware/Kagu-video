@@ -1,6 +1,6 @@
 # One-line install of the Kagu Video helper on Windows. In PowerShell (no administrator needed):
 #
-#   irm https://raw.githubusercontent.com/KaguSoftware/kagu-video/main/scripts/install-helper.ps1 | iex
+#   irm https://raw.githubusercontent.com/KaguSoftware/Kagu-video/main/scripts/install-helper.ps1 | iex
 #
 # Clones the repo into %USERPROFILE%\Kagu-video (or $env:KAGU_VIDEO_DIR), or updates it
 # if it's there, then runs scripts\helper.ps1 setup: tools (winget), packages,
@@ -10,7 +10,7 @@ $ErrorActionPreference = "Stop"
 
 $dir = $env:KAGU_VIDEO_DIR
 if (-not $dir) { $dir = Join-Path $env:USERPROFILE "Kagu-video" }
-$url = "https://github.com/KaguSoftware/kagu-video.git"
+$url = "https://github.com/KaguSoftware/Kagu-video.git"
 $branch = $env:KAGU_VIDEO_BRANCH
 if (-not $branch) { $branch = "main" }
 

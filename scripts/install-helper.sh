@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One-line install of the Kagu Video helper on a Mac:
 #
-#   curl -fsSL https://raw.githubusercontent.com/KaguSoftware/kagu-video/main/scripts/install-helper.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/KaguSoftware/Kagu-video/main/scripts/install-helper.sh | bash
 #
 # Clones the repo into ~/Kagu-video (or $KAGU_VIDEO_DIR), or updates it if it's there,
 # then runs scripts/helper.sh setup: tools, packages, voice weights, sound
@@ -9,7 +9,7 @@
 set -euo pipefail
 
 DIR="${KAGU_VIDEO_DIR:-$HOME/Kagu-video}"
-URL="https://github.com/KaguSoftware/kagu-video.git"
+URL="https://github.com/KaguSoftware/Kagu-video.git"
 BRANCH="${KAGU_VIDEO_BRANCH:-main}"
 
 [[ "$(uname -s)" == Darwin ]] || { echo "This installer is for macOS. Windows support is the next step."; exit 1; }

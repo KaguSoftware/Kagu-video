@@ -6,9 +6,9 @@ import { CopyButton } from "./copy-button";
 import { button } from "./ui";
 
 /** One line installs the helper on a Mac: the repo into ~/Kagu-video, its tools, and a login item that keeps the worker running (scripts/install-helper.sh). */
-export const INSTALL_MAC = "curl -fsSL https://raw.githubusercontent.com/KaguSoftware/kagu-video/main/scripts/install-helper.sh | bash";
+export const INSTALL_MAC = "curl -fsSL https://raw.githubusercontent.com/KaguSoftware/Kagu-video/main/scripts/install-helper.sh | bash";
 /** The same on Windows, in PowerShell: the repo into %USERPROFILE%\Kagu-video, tools from winget, a Startup shortcut (scripts/install-helper.ps1). */
-export const INSTALL_WINDOWS = "irm https://raw.githubusercontent.com/KaguSoftware/kagu-video/main/scripts/install-helper.ps1 | iex";
+export const INSTALL_WINDOWS = "irm https://raw.githubusercontent.com/KaguSoftware/Kagu-video/main/scripts/install-helper.ps1 | iex";
 
 const INSTALL: Record<"mac" | "windows", { where: string; how: string; command: string; start: string }> = {
   mac: { where: "Mac", how: "paste this into Terminal. It installs the helper into ~/Kagu-video and starts it at every login.", command: INSTALL_MAC, start: "~/Kagu-video/scripts/helper.sh start" },
