@@ -15,6 +15,8 @@ type Props = {
   locked: boolean;
   scriptLocked: boolean;
   selected: boolean;
+  /** changed by the last prompt on the whole script */
+  changed?: boolean;
   findings: Finding[];
   checked: { claim: string; sources: Source[] }[];
   words: number;
@@ -29,7 +31,7 @@ type Props = {
  * plants and payoffs show as words, and become editable while the line has
  * focus. A locked line reads the same but can't be changed.
  */
-export const LineRow = memo(function LineRow({ line, locked, scriptLocked, selected, findings, checked, words, onChange, onSelect, onNavigate }: Props) {
+export const LineRow = memo(function LineRow({ line, locked, scriptLocked, selected, changed, findings, checked, words, onChange, onSelect, onNavigate }: Props) {
   const errors = findings.filter((f) => f.level === "error");
   const warnings = findings.filter((f) => f.level === "warning");
   const ro = locked;
@@ -52,6 +54,7 @@ export const LineRow = memo(function LineRow({ line, locked, scriptLocked, selec
         >
           {line.id}
         </button>
+        {changed && <span className="mt-2 size-1.5 shrink-0 rounded-full bg-ok" title="Changed by your last prompt" aria-label="changed by your last prompt" />}
         {!scriptLocked && (
           <button type="button" onClick={() => onChange(line.id, { locked: !line.locked })} aria-label={line.locked ? `Unlock ${line.id}` : `Lock ${line.id}`} aria-pressed={line.locked} className={`mt-0.5 rounded p-0.5 ${line.locked ? "text-ink" : "text-transparent hover:text-ink-muted focus-visible:text-ink-muted group-hover/line:text-paper-edge"}`}>
             {line.locked ? <Lock className="size-3.5" aria-hidden /> : <LockOpen className="size-3.5" aria-hidden />}

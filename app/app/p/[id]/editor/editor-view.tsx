@@ -22,6 +22,7 @@ import { Timeline, ZOOMS } from "./timeline";
 import { VersionsPanel } from "./versions-panel";
 import { VerdictResponse, useShots } from "@/lib/custom-shots";
 import { Label } from "@/components/brand";
+import { ScenePrompt } from "@/components/scene-prompt";
 
 type Tab = "edit" | "flags" | "shots" | "versions";
 type Waiting = { job: string; label: string; t0: number; kind: "edit" | "render" | "export" | "claude" };
@@ -527,6 +528,9 @@ export function EditorView({ initial }: { initial: ProjectDetail }) {
         </aside>
       </div>
 
+      {/* ---- the prompt box: the selected scene, or the whole video */}
+      {t && <ScenePrompt id={id} focus={selScene ? [selScene] : []} prompts={p.prompts} active={active} send={(path, body, label) => post(path, body, label, "claude")} className="mt-6" />}
+
       {/* ---- the timeline */}
       <div className="mt-6">
         {t ? (
@@ -575,6 +579,7 @@ const KEYS: [string, string][] = [
   ["⌫", "delete"],
   ["F", "flag scene"],
   ["B", "beat at playhead"],
+  ["/", "ask Claude"],
   ["⌘Z", "roll back"],
   ["− +", "zoom"],
 ];

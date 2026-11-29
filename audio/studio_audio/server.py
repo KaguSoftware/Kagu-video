@@ -58,7 +58,8 @@ class TrackLine(BaseModel):
 class MasterIn(BaseModel):
     outDir: str
     lines: list[TrackLine] = Field(min_length=1)
-    reference: str | None = None
+    reference: str | None = None  # the narrator's voice
+    speakers: dict[str, str] | None = None  # a dialogue's speakers whose voice differs (recorded in voice.json)
 
 
 def _safe_dir(p: str) -> Path:
@@ -101,7 +102,7 @@ def create_app(engine: str, device: str) -> FastAPI:
         assert studio is not None
         try:
             with busy:
-                return studio.track(_safe_dir(req.outDir), [l.model_dump(exclude_none=True) for l in req.lines], req.reference)
+                return studio.track(_safe_dir(req.outDir), [l.model_dump(exclude_none=True) for l in req.lines], req.reference, req.speakers)
         except FileNotFoundError as e:
             raise HTTPException(400, f"missing take: {e}") from e
 

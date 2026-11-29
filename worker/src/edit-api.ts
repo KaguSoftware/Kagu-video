@@ -15,6 +15,8 @@
  *   POST /projects/:id/edits/options/:oid/pick {n, render?}              job "edit"
  *   POST /projects/:id/edits/beat {beat, after|before, render?}          job "beat"
  *   POST /projects/:id/edits/fix {scenes: [{scene, note}], render?}      job "fixscenes"
+ *   POST /projects/:id/edits/prompt {direction, focus?, render?}         job "revisescenes" (the prompt box)
+ *   POST /projects/:id/edits/prompt/undo {render?}                       job "rollback" to before the last scenes prompt
  *   GET  /projects/:id/timeline                         scenes with frames and segment cache state, lines, cues
  *
  * `render`: "none" (default), "preview", "final" or "both": the job draws the
@@ -27,7 +29,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { applyEdit, checkEdit, type EditResult } from "./edit";
-import { beatEdit, fixScenesEdit, pickOption, readOptions, regenerateScene } from "./edit-claude";
+import { beatEdit, fixScenesEdit, pickOption, readOptions, regenerateScene, reviseScenesEdit } from "./edit-claude";
+import { logPrompt, markUndone, readPrompts, recentPrompts } from "./prompt";
 import type { Job, JobProgress, Runner } from "./queue";
 import { exportVideo, renderPreview } from "./render";
 import { diffVersions, listVersions, readHead, readVersion, rollback } from "./versions";
@@ -76,6 +79,14 @@ export const editRunners = {
     const r = await fixScenesEdit(j.project, args.scenes, { signal: o.signal, report: o.report });
     o.progress({ step: "fixscenes", phase: "done" });
     return { ...summary(r), renders: await renderAfter(j.project, args.render, o) };
+  },
+  revisescenes: async (j, o) => {
+    const args = z.object({ direction: z.string(), focus: z.array(z.string()).default([]), render: RenderAfter }).parse(j.args);
+    o.progress({ step: "revisescenes", phase: "start" });
+    const r = await reviseScenesEdit(j.project, args.direction, { focus: args.focus, earlier: recentPrompts(j.project, "scenes"), signal: o.signal, report: o.report });
+    o.progress({ step: "revisescenes", phase: "done" });
+    logPrompt(j.project, { scope: "scenes", direction: args.direction, focus: args.focus, note: r.note, changed: r.changed, version: r.version.n });
+    return { ...summary(r), changed: r.changed, renders: await renderAfter(j.project, args.render, o) };
   },
 } satisfies Record<string, Runner>;
 
@@ -200,6 +211,28 @@ export function editRoutes(enqueue: Enqueue): [string, RegExp, Handler][] {
       async (r, [id]) => {
         const b = await r.body(z.strictObject({ scenes: z.array(z.strictObject({ scene: z.string().regex(/^S\d+$/), note: z.string().max(500) })).min(1).max(12), render: RenderAfter }));
         return { job: enqueue(id!, "fixscenes", `fix ${b.scenes.map((s) => s.scene).join(", ")} of ${id}`, b) };
+      },
+    ],
+    [
+      "POST",
+      /^\/projects\/([\w-]+)\/edits\/prompt$/,
+      async (r, [id]) => {
+        const b = await r.body(z.strictObject({ direction: z.string().trim().min(2).max(2000), focus: z.array(z.string().regex(/^S\d+$/)).max(50).default([]), render: RenderAfter }));
+        return { job: enqueue(id!, "revisescenes", `change the scenes: ${b.direction}`.slice(0, 80), b) };
+      },
+    ],
+    [
+      "POST",
+      /^\/projects\/([\w-]+)\/edits\/prompt\/undo$/,
+      async (r, [id]) => {
+        const { render } = await r.body(z.strictObject({ render: RenderAfter }));
+        const entry = [...readPrompts(id!).entries].reverse().find((e) => e.scope === "scenes" && !e.undone && e.version !== null);
+        if (!entry) throw Object.assign(new Error("there is no scenes prompt to undo"), { status: 409 });
+        if (readHead(id!) !== entry.version) throw Object.assign(new Error(`the video has changed since that prompt (now at version ${readHead(id!)}); roll back from the Versions tab instead`), { status: 409 });
+        const parent = readVersion(id!, entry.version!).parent;
+        if (!parent) throw Object.assign(new Error("that prompt has no version before it"), { status: 409 });
+        markUndone(id!, entry.n);
+        return { job: enqueue(id!, "rollback", `undo "${entry.direction}"`.slice(0, 80), { to: parent, render }) };
       },
     ],
     ["GET", /^\/projects\/([\w-]+)\/timeline$/, (_r, [id]) => timelineOf(id!)],

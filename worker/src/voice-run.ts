@@ -6,10 +6,13 @@
  * reference and model are unchanged comes back from the service's cache at
  * once), then one /master request that builds the narration track and
  * voice.json. A retake is remembered in projects/<id>/audio/overrides.json so
- * a later full run does not undo it.
+ * a later full run does not undo it. The voices are the project's picks
+ * (audio/voice-choice.json): one for the narrator, and one per speaker of a
+ * dialogue that has its own; the built-in voice when nothing is picked. No
+ * effect is ever added on its own: only the ones in audio/fx.json.
  */
-import { FxFile, LineId, ScriptFile, formatIssues, type FxPreset, type Speaker, type VoiceFile } from "@studio/schema";
-import { projectPaths, readVoice, syncAudio } from "@studio/project";
+import { FxFile, LineId, ScriptFile, formatIssues, voiceFor, type FxPreset, type Speaker, type VoiceFile } from "@studio/schema";
+import { projectPaths, readVoice, readVoiceChoiceFile, syncAudio } from "@studio/project";
 import { randomInt } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -38,7 +41,13 @@ export type VoiceOptions = {
   line?: string;
   seed?: number;
   energy?: number;
-  /** clone a recording instead of the built-in voice */
+  /** with `line` and `energy`: keep the line's seed, so only the energy changes (a retake picks a new seed) */
+  keepSeed?: boolean;
+  /** with `line`: put this voice effect on the whole line ("none" takes it off) */
+  fx?: FxPreset | "none";
+  /** put this effect on every line one speaker says ("none" takes the whole-line effects off them) */
+  speakerFx?: { speaker: Speaker; preset: FxPreset | "none" };
+  /** one VoiceId or recording path for every line; default: the project's picks, per speaker */
   reference?: string;
   url?: string;
   signal?: AbortSignal;
@@ -67,34 +76,26 @@ export type VoiceSummary = {
 
 export const audioUrl = (o: { url?: string } = {}) => o.url ?? process.env.STUDIO_AUDIO_URL ?? "http://127.0.0.1:8767";
 
-/** The voice each speaker gets on top of the take (packages/schema/src/script.ts SPEAKERS): Kagu sounds like a machine. */
-export const SPEAKER_FX: Partial<Record<Speaker, FxPreset>> = { kagu: "robot" };
+/** Sets (or, with "none", removes) the whole-line voice effect of one line in audio/fx.json. Effects on single words stay. */
+export function setLineFx(audioDir: string, line: string | readonly string[], preset: FxPreset | "none"): void {
+  const fx = readFx(audioDir);
+  for (const id of typeof line === "string" ? [line] : line) {
+    const words = (fx.lines[id] ?? []).filter((e) => e.word !== undefined);
+    const next = preset === "none" ? words : [{ preset }, ...words];
+    if (next.length) fx.lines[id] = next;
+    else delete fx.lines[id];
+  }
+  mkdirSync(audioDir, { recursive: true });
+  writeFileSync(join(audioDir, "fx.json"), JSON.stringify(fx, null, 2) + "\n");
+}
 
-/**
- * Adds the speakers' effects to audio/fx.json and returns it: a line whose
- * speaker has an effect gets it on the whole line, unless it is already
- * there. Effects added in the editor are never removed.
- */
-export function speakerFx(audioDir: string, lines: readonly { id: string; speaker?: Speaker }[]): FxFile {
+/** audio/fx.json: the voice effects picked on the Voice step and in the editor (none when missing). */
+export function readFx(audioDir: string): FxFile {
   const file = join(audioDir, "fx.json");
-  let fx: FxFile = { version: 1, lines: {} };
-  if (existsSync(file)) {
-    const r = FxFile.safeParse(JSON.parse(readFileSync(file, "utf8")));
-    if (r.success) fx = r.data;
-  }
-  let added = false;
-  for (const l of lines) {
-    const want = l.speaker ? SPEAKER_FX[l.speaker] : undefined;
-    const effects = fx.lines[l.id] ?? [];
-    if (!want || effects.some((e) => e.word === undefined && e.preset === want)) continue;
-    fx.lines[l.id] = [{ preset: want }, ...effects];
-    added = true;
-  }
-  if (added) {
-    mkdirSync(audioDir, { recursive: true });
-    writeFileSync(file, JSON.stringify(fx, null, 2) + "\n");
-  }
-  return fx;
+  if (!existsSync(file)) return { version: 1, lines: {} };
+  const r = FxFile.safeParse(JSON.parse(readFileSync(file, "utf8")));
+  if (!r.success) throw new VoiceError(`${file} is not valid: ${r.error.message}`);
+  return r.data;
 }
 
 export async function voiceProject(id: string, o: VoiceOptions = {}): Promise<VoiceSummary> {
@@ -114,16 +115,31 @@ export async function voiceProject(id: string, o: VoiceOptions = {}): Promise<Vo
     if (!r.success) throw new VoiceError(`${paths.overrides} is not valid: ${r.error.message}`);
     overrides = r.data;
   }
-  if (o.line) {
+  const choice = readVoiceChoiceFile(id);
+  const reference: string = o.reference ?? choice.voice;
+  const voiceOf = (speaker: Speaker | undefined): string => o.reference ?? voiceFor(choice, speaker);
+  // the speakers whose voice differs from the narrator's, recorded in voice.json
+  const speakers = Object.fromEntries([...new Set(lines.map((l) => l.speaker).filter((s): s is Speaker => Boolean(s) && s !== "narrator"))].map((s) => [s, voiceOf(s)]).filter(([, v]) => v !== reference));
+  if (o.fx && !o.line) throw new VoiceError("a voice effect needs a line");
+  if (o.speakerFx) {
+    const ids = lines.filter((l) => (l.speaker ?? "narrator") === o.speakerFx!.speaker).map((l) => l.id);
+    if (!ids.length) throw new VoiceError(`no line in the script is spoken by ${o.speakerFx.speaker}`);
+    setLineFx(paths.audioDir, ids, o.speakerFx.preset);
+    log(`${o.speakerFx.speaker}'s ${ids.length} lines: ${o.speakerFx.preset === "none" ? "no voice effect" : `voice effect ${o.speakerFx.preset}`}`);
+  } else if (o.line && o.fx) {
+    if (!lines.some((l) => l.id === o.line)) throw new VoiceError(`script has no line "${o.line}"`);
+    setLineFx(paths.audioDir, o.line, o.fx);
+    log(`${o.line}: ${o.fx === "none" ? "no voice effect" : `voice effect ${o.fx}`}`);
+  } else if (o.line) {
     if (!lines.some((l) => l.id === o.line)) throw new VoiceError(`script has no line "${o.line}" (lines: ${lines.map((l) => l.id).join(", ")})`);
-    const seed = o.seed ?? randomInt(1, 1_000_000);
+    const seed = o.seed ?? (o.keepSeed ? overrides[o.line]?.seed : randomInt(1, 1_000_000));
     const energy = o.energy ?? overrides[o.line]?.energy;
-    if (!Number.isInteger(seed)) throw new VoiceError(`seed must be a whole number`);
     if (energy !== undefined && !(Number.isInteger(energy) && energy >= 1 && energy <= 5)) throw new VoiceError(`energy must be 1–5`);
-    overrides[o.line] = { seed, ...(energy === undefined ? {} : { energy }) };
+    if (seed !== undefined && !Number.isInteger(seed)) throw new VoiceError(`seed must be a whole number`);
+    overrides[o.line] = { ...(seed === undefined ? {} : { seed }), ...(energy === undefined ? {} : { energy }) };
     mkdirSync(paths.audioDir, { recursive: true });
     writeFileSync(paths.overrides, JSON.stringify(overrides, null, 2) + "\n");
-    log(`retaking ${o.line}: seed ${seed}${energy === undefined ? "" : `, energy ${energy}`}`);
+    log(`${o.keepSeed ? "re-voicing" : "retaking"} ${o.line}: ${seed === undefined ? "default seed" : `seed ${seed}`}${energy === undefined ? "" : `, energy ${energy}`}`);
   } else if (o.seed !== undefined || o.energy !== undefined) {
     throw new VoiceError("seed and energy only apply together with a line");
   }
@@ -146,7 +162,7 @@ export async function voiceProject(id: string, o: VoiceOptions = {}): Promise<Vo
     if (o.signal?.aborted) throw e;
     throw new VoiceError(`the audio service is not running at ${base}. Start it in another terminal:\n    cd audio && uv run python -m studio_audio.server`);
   });
-  log(`voicing ${id}: ${lines.length} lines · ${health.engine} on ${health.device}`);
+  log(`voicing ${id}: ${lines.length} lines · voice ${reference}${Object.entries(speakers).map(([s, v]) => ` · ${s} ${v}`).join("")} · ${health.engine} on ${health.device}`);
 
   const keys: { id: string; key: string }[] = [];
   const flagged: VoiceSummary["flagged"] = [];
@@ -162,7 +178,7 @@ export async function voiceProject(id: string, o: VoiceOptions = {}): Promise<Vo
       text: line.text,
       energy: ov?.energy ?? line.energy,
       ...(ov?.seed === undefined ? {} : { seed: ov.seed }),
-      ...(o.reference ? { reference: o.reference } : {}),
+      reference: voiceOf(line.speaker),
     });
     keys.push({ id: line.id, key: take.key });
     if (take.state === "generated") generated++;
@@ -173,10 +189,14 @@ export async function voiceProject(id: string, o: VoiceOptions = {}): Promise<Vo
     o.onLine?.({ i: i + 1, total: lines.length, line: line.id, take });
   }
 
-  // Voice effects: the editor's (audio/fx.json), plus the robot voice on every line Kagu speaks in a
-  // self-branding dialogue. Written back to fx.json so an edit re-assembles the track with the same effects.
-  const fx = speakerFx(paths.audioDir, lines);
-  await call("/master", z.object({ version: z.literal(1) }).passthrough(), { outDir: paths.audioDir, lines: keys.map((k) => (fx.lines[k.id] ? { ...k, fx: fx.lines[k.id] } : k)), ...(o.reference ? { reference: o.reference } : {}) });
+  // Voice effects: only the ones picked on the Voice step or in the editor (audio/fx.json).
+  const fx = readFx(paths.audioDir);
+  await call("/master", z.object({ version: z.literal(1) }).passthrough(), {
+    outDir: paths.audioDir,
+    lines: keys.map((k) => (fx.lines[k.id] ? { ...k, fx: fx.lines[k.id] } : k)),
+    reference,
+    ...(Object.keys(speakers).length ? { speakers } : {}),
+  });
 
   // voice.json is written by Python; zod is the judge of whether it is right.
   const voice = readVoice(id);

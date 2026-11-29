@@ -4,22 +4,17 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ensureKagu } from "./storyboard";
 import { briefForClaude } from "./story";
-import { speakerFx } from "./voice-run";
+import { readFx, setLineFx } from "./voice-run";
 
 describe("self-branding", () => {
-  it("gives Kagu's lines the robot voice, keeps the editor's effects and never strips them", () => {
+  it("puts an effect on every line one speaker says, and takes it off again, leaving word effects", () => {
     const dir = mkdtempSync(join(tmpdir(), "fx-"));
-    writeFileSync(join(dir, "fx.json"), JSON.stringify({ version: 1, lines: { "L1.2": [{ preset: "echo_thought" }], "L1.3": [{ preset: "robot" }] } }));
-    const fx = speakerFx(dir, [
-      { id: "L1.1", speaker: "kagu" },
-      { id: "L1.2", speaker: "kagu" },
-      { id: "L1.3", speaker: "client" },
-      { id: "L1.4" },
-    ]);
-    expect(fx.lines).toEqual({ "L1.1": [{ preset: "robot" }], "L1.2": [{ preset: "robot" }, { preset: "echo_thought" }], "L1.3": [{ preset: "robot" }] });
-    expect(JSON.parse(readFileSync(join(dir, "fx.json"), "utf8"))).toEqual(fx);
-    // running again adds nothing twice
-    expect(speakerFx(dir, [{ id: "L1.1", speaker: "kagu" }]).lines["L1.1"]).toEqual([{ preset: "robot" }]);
+    writeFileSync(join(dir, "fx.json"), JSON.stringify({ version: 1, lines: { "L1.1": [{ preset: "robot" }, { preset: "echo_thought", word: 1 }], "L1.3": [{ preset: "robot" }] } }));
+    setLineFx(dir, ["L1.1", "L1.2"], "none");
+    expect(readFx(dir).lines).toEqual({ "L1.1": [{ preset: "echo_thought", word: 1 }], "L1.3": [{ preset: "robot" }] });
+    setLineFx(dir, ["L1.1", "L1.2"], "giant");
+    expect(readFx(dir).lines["L1.2"]).toEqual([{ preset: "giant" }]);
+    expect(JSON.parse(readFileSync(join(dir, "fx.json"), "utf8")).lines["L1.1"]).toEqual([{ preset: "giant" }, { preset: "echo_thought", word: 1 }]);
   });
 
   it("makes sure the cast has exactly one Kagu, drawn as the mark", () => {
@@ -33,7 +28,7 @@ describe("self-branding", () => {
   });
 
   it("tells the writer who Kagu is and what work it can show, only for self-branding briefs", () => {
-    const base = { version: 1 as const, id: "x", sentence: "A padel club wants bookings on phones.", factual: false, format: "reel" as const, minutes: 1.25, wpm: 170, notes: "", createdAt: "2026-11-28T00:00:00.000Z" };
+    const base = { version: 1 as const, id: "x", sentence: "A padel club wants bookings on phones.", factual: false, format: "reel" as const, minutes: 1.25, wpm: 170, notes: "", origin: "claude" as const, createdAt: "2026-11-28T00:00:00.000Z" };
     const brand = briefForClaude({ ...base, narrative: "showcase" });
     expect(brand.group).toBe("brand");
     expect(brand).toHaveProperty("kagu.address");

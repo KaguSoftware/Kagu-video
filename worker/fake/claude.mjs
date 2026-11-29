@@ -20,6 +20,8 @@
  *   break         that broken rewrite every time
  *   messy         storyboard drafts with a misspelt id ("sneek"), an id with no match ("teleport"),
  *                 a skipped line, a held prop with no hand and repeated cameras (repair runs answer cleanly)
+ *   drop-once     an import that drops a word, then the whole script on the retry
+ *   unlock-once   a revise that changes a locked line, then one that keeps it
  *   FAKE_CLAUDE_SHOT=<flaw> picks what the custom-shot step writes: ok (default), imports, types, crash, blank, hang, imports-once
  * FAKE_CLAUDE_FAIL_STEP=<step> makes only that step answer with the usage-limit error.
  * FAKE_CLAUDE_LOG=<file> appends {argv, cwd, env keys, step, input} per call, for tests.
@@ -242,6 +244,57 @@ function fixscenes() {
   return { scenes: input.fix.map((f, k) => ({ sceneId: f.sceneId, scene: draftOf(f.scene, k) })) };
 }
 
+// --- import: the pasted script split into ten-word lines, in two or three loops; numbers spelled out
+//     FAKE_CLAUDE_MODE=drop-once drops a word on the first try (the word check sends it back)
+function importScript() {
+  const NUM = { 3: "three", 1923: "nineteen twenty three" };
+  const words = input.script.replace(/^[ \t]*(narrator|kagu|client)[ \t]*:/gim, " ").replace(/\[[^\]]*\]/g, " ").split(/\s+/).filter(Boolean).flatMap((w) => {
+    const n = w.replace(/[^0-9]/g, "");
+    return n && NUM[n] ? NUM[n].split(" ") : [w];
+  });
+  if (mode === "drop-once" && !isRetry) words.splice(3, 1);
+  const chunks = [];
+  for (let i = 0; i < words.length; i += 10) chunks.push(words.slice(i, i + 10).join(" "));
+  const n = chunks.length >= 9 ? 3 : 2;
+  const per = Math.ceil(chunks.length / n);
+  const loops = [];
+  for (let li = 0; li < n; li++) {
+    const mine = chunks.slice(li * per, (li + 1) * per);
+    if (!mine.length) break;
+    loops.push({ id: `L${li + 1}`, lines: mine.map((text, j) => ({ id: `L${li + 1}.${j + 1}`, text, energy: 3, delivery: "storyteller", speaker: "narrator", beats: j === 0 ? ["stakes", "question"] : j === mine.length - 1 ? ["headfake", "rehook"] : [], plants: [], payoffs: [] })) });
+  }
+  const map = loops.map((l, i) => ({
+    id: l.id, level: input.brief.format === "reel" ? "micro" : "chapter", title: `Part ${i + 1}`,
+    stakes: { type: "at_risk", text: "Something could be lost." }, question: `What happens in part ${i + 1}?`,
+    headFake: { expected: "the obvious thing", actual: "the other thing", plantIds: ["P1"] }, rehook: l.lines.at(-1).text, wordBudget: 10,
+  }));
+  return {
+    story: { title: "Your Story", logline: "What your script is about.", stakes: { type: "at_risk", text: "Something could be lost." }, question: "What really happened?", endingTwist: { expected: "the obvious thing", actual: "the other thing" }, whyItWorks: "It is yours." },
+    loopmap: { master: { stakes: map[0].stakes, question: "What really happened?", headFake: { expected: "the obvious thing", actual: "the other thing", plantIds: ["P1"] } }, loops: map, plants: [{ id: "P1", loopId: "L1", detail: "A detail.", paysOffIn: map.at(-1).id }] },
+    narration: { loops },
+  };
+}
+
+// --- revise: the first unlocked line of each loop gets the direction appended; locked lines kept
+//     FAKE_CLAUDE_MODE=unlock-once changes a locked line on the first try
+function revise() {
+  const loops = input.narration.loops.map((l) => {
+    let done = false;
+    return { id: l.id, lines: l.lines.map(({ locked, ...line }) => {
+      const touch = (!locked || (mode === "unlock-once" && !isRetry)) && !done;
+      if (touch) done = true;
+      return touch ? { ...line, text: `${line.text.replace(/[.!?]$/, "")}, ${input.direction}.` } : line;
+    }) };
+  });
+  return { loopmap: input.loopmap, narration: { loops }, note: `Changed the first line of each loop: ${input.direction}` };
+}
+
+// --- revisescenes: the focused scenes, else the first two, redrawn
+function revisescenes() {
+  const targets = input.focus.length ? input.focus : input.scenes.slice(0, 2);
+  return { scenes: targets.map((s, k) => ({ sceneId: s.id, scene: draftOf(s, k) })), note: `Redrew ${targets.map((s) => s.id).join(", ")}: ${input.direction}` };
+}
+
 // --- reel-cut: the loop with the best critic scores, from its first line on, until about 66 s are kept
 function reelCut() {
   const score = (l) => (l.critic ? l.critic.stakes + l.critic.question + l.critic.surprise + l.critic.rehook : 0);
@@ -302,7 +355,7 @@ ${body}
   return { title: `Custom shot for ${input.scene.id}`, idea: `A ${input.moment.why} shot that lights up on ${cue}, which the library cannot time to a word.`, timing: [{ at: cue, does: "the light comes up" }], source };
 }
 
-const builders = { options, loopmap, narration, rewrite, "fact-check": factcheck, critic, cast, storyboard, regenerate, beat, fixscenes, "reel-cut": reelCut, "custom-shot": customShot };
+const builders = { import: importScript, revise, revisescenes, options, loopmap, narration, rewrite, "fact-check": factcheck, critic, cast, storyboard, regenerate, beat, fixscenes, "reel-cut": reelCut, "custom-shot": customShot };
 
 // --- behaviour
 

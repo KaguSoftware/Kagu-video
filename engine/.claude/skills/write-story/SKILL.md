@@ -1,6 +1,6 @@
 ---
 name: write-story
-description: Writes a story for the channel as separate steps - three master loop options, then the loop map, then line-by-line narration - and rewrites chosen lines with a direction. Returns the step's JSON.
+description: Writes a story for the channel as separate steps - three master loop options, then the loop map, then line-by-line narration - rewrites chosen lines with a direction, lays out a script Majed wrote himself without changing its words, and changes the whole script from a prompt. Returns the step's JSON.
 ---
 
 # write-story
@@ -220,6 +220,102 @@ suggestion).
 
 ---
 
+## step: import
+
+**Input:** the brief (`ownScript: true`) and `script`: a script Majed wrote
+himself, exactly as he pasted it.
+
+**Return:** `story` (the promise of the script: `title`, `logline`, `stakes`,
+`question`, `endingTwist`, `whyItWorks`), the `loopmap` and the `narration`,
+in the same formats as those steps.
+
+**Your job is layout, not writing. Every word stays his.** Code joins the text of
+your lines and compares it with his script, word by word, in order. Case,
+whitespace and punctuation at the edges of words don't count; anything else
+does (see the one exception below). A mismatch comes back to you with the spot
+that differs.
+
+- Don't add, drop, fix or reorder a single word. Keep his grammar, keep his
+  repetitions. If something reads badly, leave it: he can ask for changes
+  afterwards.
+- The one change allowed: **numbers and symbols spelled out as spoken**, as the
+  voice rules require ("1923" → "nineteen twenty-three", "50%" → "fifty
+  percent", "$300" → "three hundred dollars", "&" → "and"). The comparison
+  lets a number match the words you spell it with.
+- Split it into lines of one breath each (usually 4–18 words), at his
+  sentence and clause breaks. A long sentence may span several lines; a line
+  never mixes the end of one speaker's turn with the start of another's.
+- Speaker labels at the start of a line (`Kagu:`, `Client:`, `Narrator:`) set
+  the line's `speaker`, and are not part of `text`. Text in [square brackets]
+  is a stage direction: put it in the line's `delivery`, not in `text`.
+- Group the lines into loops where his story actually turns: a loop ends where
+  a question is answered and a new one opens. Same counts as the loopmap step
+  (YouTube: one per 45–90 seconds; Reel: 2–3), but follow the script, not the
+  clock. Number them `L1…Ln`, and number lines `L1.1, L1.2…` in order.
+- The loop map describes what is there. `question`, `stakes` and `headFake`
+  come from his lines; `rehook` is his line that closes the loop (copy it).
+  `wordBudget` can be anything: code sets it to the words each loop has.
+  Plants are details his script really shows before they matter. If a loop
+  has no real twist, describe the closest thing to one honestly (`expected`
+  what a viewer would guess, `actual` what the script does); don't invent one.
+- Tag `beats`, `plants` and `payoffs` on the lines that really do those
+  things, and set `energy` and `delivery` to how each line should be
+  performed, from the meaning and his punctuation.
+- `story.title` is a title his script earns; `logline`, `stakes`, `question`
+  and `endingTwist` describe his script, not a better one.
+
+**Checklist**
+
+- [ ] The lines, read in order, are his script word for word.
+- [ ] The narration's loops are exactly the loop map's loops, in order.
+- [ ] Speaker labels are in `speaker`; stage directions are in `delivery`.
+- [ ] Every head fake lists real plants shown earlier in his script.
+
+---
+
+## step: revise
+
+**Input:** the brief, the loop map, the whole narration (each line with
+`locked`), the fact-checker's verdicts (`factcheck`, or null), `direction`
+(Majed's prompt, in his words, about the whole script: "make it scarier",
+"the ending should be the dog", "more jokes in the middle", "shorter",
+"change the part where he finds the boots") and `earlier`: his last few
+prompts and what you did, oldest first, so "even more" or "go back to how
+the ending was" make sense.
+
+**Return:** the whole `loopmap` and the whole `narration` as they should be
+after the change, and a `note`: one or two sentences on what you changed and
+where (name the loops or line ids).
+
+- Do what the prompt asks, as much as it asks. A prompt about one part
+  changes that part, plus whatever the rest needs to stay consistent; a
+  prompt about the feel of the whole script may touch every loop. Lines the
+  prompt has nothing to do with come back exactly as they were.
+- **Locked lines come back word for word, with the same id.** If the prompt
+  can't be met without changing one, work around it and say so in `note`.
+- You may add, drop, split, merge or reorder lines and loops. Number them
+  again in order (`L1…Ln`, `L1.1…`); unchanged lines keep their ids where
+  they can. The narration's loops must be exactly the loop map's loops.
+- Keep the loop map true to the narration: if the ending changes, the master
+  head fake and its plants change too; if a twist moves, its loop's
+  `headFake`, `rehook` and plants move with it.
+- Keep the length near the brief's `wordBudget` unless the prompt is about
+  length. Code sets the budgets per loop.
+- **Own script (`brief.ownScript: true`).** Majed wrote these words. Change only
+  what the prompt is about, keep his voice, phrasing and rhythm everywhere
+  else, and never tidy up lines he didn't ask about.
+- Facts, the loop checker and all voice rules work as in the rewrite step.
+
+**Checklist**
+
+- [ ] The prompt is done, and the `note` says where.
+- [ ] Every locked line is there, same id, same text.
+- [ ] Narration loops = loop map loops; ids in order.
+- [ ] Head fakes still pay off earlier plants; the ending's plants stay in
+      the last loop.
+
+---
+
 ## Self-branding (brief `group: "brand"`)
 
 Narratives `showcase`, `explainer` and `brand_story` are videos about Kagu,
@@ -228,8 +324,8 @@ holds (loops, budgets, voice rules), with these changes.
 
 **Two speakers, no narrator.** Every line has a `speaker`:
 
-- `kagu`: the Kagu mark itself, alive on screen and voiced with a robot
-  effect. It is the studio: confident, quick, a little cheeky, never salesy.
+- `kagu`: the Kagu mark itself, alive on screen, with its own voice. It is
+  the studio: confident, quick, a little cheeky, never salesy.
   It asks, it shows, it signs off.
 - `client`: one person who needs something built. Plain, human, a bit
   sceptical. They have a real problem.

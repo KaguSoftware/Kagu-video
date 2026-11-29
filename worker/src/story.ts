@@ -8,7 +8,9 @@ import { projectsDir, readJson, storyPaths, writeJson } from "@studio/project";
 import {
   Brief,
   CommentsFile,
+  countWords,
   DEFAULT_WPM,
+  FORMAT_MINUTES,
   budgetOf,
   LoopMapOutput,
   MasterOptionsOutput,
@@ -23,7 +25,8 @@ import {
   type StepName,
 } from "@studio/schema";
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { checkLoopMap } from "@studio/story";
 import { callStep, type StepOutput } from "./call";
 import { typicalDurationMs } from "./usage";
@@ -83,6 +86,7 @@ export function briefForClaude(b: Brief) {
   const group = NARRATIVES[b.narrative].group;
   return {
     sentence: b.sentence, narrative: b.narrative, group, narrativeHint: NARRATIVES[b.narrative].hint, factual: b.factual, format: b.format, minutes: b.minutes, wpm: b.wpm, wordBudget: budgetOf(b), notes: b.notes,
+    ...(b.origin === "mine" ? { ownScript: true } : {}),
     ...(group === "brand" ? { kagu: KAGU_FACTS, showcase: showcaseForClaude() } : {}),
   };
 }
@@ -115,7 +119,26 @@ async function once<S extends StepName>(
 
 // ---------------------------------------------------------------- 1. brief
 
-export type NewBrief = { sentence: string; narrative: NarrativeId; format: "youtube" | "reel"; minutes: number; wpm?: number; factual?: boolean; notes?: string; id?: string };
+/** `script`: Majed's own script. The project then skips the options and the writing: Claude only lays it out (src/prompt.ts). */
+export type NewBrief = { sentence?: string; narrative: NarrativeId; format: "youtube" | "reel"; minutes?: number; wpm?: number; factual?: boolean; notes?: string; id?: string; script?: string };
+
+/** An own script's length at the speaking rate, to the nearest five seconds. Refused when it doesn't fit the format. */
+export function minutesOf(script: string, format: "youtube" | "reel", wpm: number): number {
+  const words = countWords(script);
+  const minutes = Math.max(5, Math.round(((words / wpm) * 60) / 5) * 5) / 60;
+  const { min, max } = FORMAT_MINUTES[format];
+  const label = (m: number) => (m < 1 ? `${Math.round(m * 60)} s` : `${Math.round(m * 10) / 10} min`);
+  if (minutes < min || minutes > max) throw new StoryError(`your script is ${words} words, about ${label(minutes)} at ${wpm} words a minute; a ${format === "reel" ? "Reel" : "YouTube video"} runs ${label(min)} to ${label(max)}`);
+  return Math.round(minutes * 1000) / 1000;
+}
+
+/** The project's one-line premise when none is given for an own script: its first sentence. */
+function firstSentence(script: string): string {
+  const flat = script.replace(/^[ \t]*(narrator|kagu|client)[ \t]*:/gim, "").replace(/\[[^\]]*\]/g, "").replace(/\s+/g, " ").trim();
+  const m = /^.{8,}?[.!?](?=\s|$)/.exec(flat);
+  const s = (m?.[0] ?? flat).slice(0, 200).trim();
+  return s.length >= 8 ? s : flat.slice(0, 200);
+}
 
 function slug(sentence: string): string {
   const words = sentence.toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9\s-]/g, " ").split(/\s+/).filter((w) => w && !["a", "an", "the", "of", "and", "to", "in", "on", "who", "that", "his", "her"].includes(w));
@@ -123,23 +146,33 @@ function slug(sentence: string): string {
 }
 
 export function createProject(input: NewBrief): Brief {
-  let id = input.id ?? slug(input.sentence);
-  if (!input.id) for (let n = 2; existsSync(storyPaths(id).dir); n++) id = `${slug(input.sentence)}-${n}`;
+  const script = input.script?.trim();
+  const wpm = input.wpm ?? DEFAULT_WPM;
+  const sentence = input.sentence?.trim() || (script ? firstSentence(script) : "");
+  const minutes = script ? minutesOf(script, input.format, wpm) : input.minutes;
+  if (minutes === undefined) throw new StoryError("say how long the video is");
+  let id = input.id ?? slug(sentence);
+  if (!input.id) for (let n = 2; existsSync(storyPaths(id).dir); n++) id = `${slug(sentence)}-${n}`;
   else if (existsSync(storyPaths(id).brief)) throw new StoryError(`project "${id}" already exists`);
   const r = Brief.safeParse({
     version: 1,
     id,
-    sentence: input.sentence,
+    sentence,
     narrative: input.narrative,
     factual: input.factual ?? NARRATIVES[input.narrative]?.factual ?? false,
     format: input.format,
-    minutes: input.minutes,
-    wpm: input.wpm ?? DEFAULT_WPM,
+    minutes,
+    wpm,
     notes: input.notes ?? "",
+    origin: script ? "mine" : "claude",
     createdAt: now(),
   });
   if (!r.success) throw new StoryError(`the brief is not valid:\n  - ${r.error.issues.map((i) => `${i.path.join(".") || "brief"}: ${i.message}`).join("\n  - ")}`);
   writeJson(storyPaths(id).brief, r.data);
+  if (script) {
+    mkdirSync(dirname(storyPaths(id).source), { recursive: true });
+    writeFileSync(storyPaths(id).source, `${script}\n`);
+  }
   return r.data;
 }
 

@@ -44,7 +44,7 @@ export function ProjectView({ initial }: { initial: ProjectDetail }) {
     <div className="mx-auto max-w-[1240px] px-6 pb-24 pt-12">
       <header className="max-w-3xl">
         <Label n={2}>
-          Story · {NARRATIVES[p.brief.narrative].label} · {p.brief.format === "reel" ? "Reel" : "YouTube"} · {minutesLabel(p.brief.minutes)} · {p.budget.toLocaleString("en-GB")} words · {p.brief.factual ? "fact-checked" : "fiction"}
+          Story · {p.brief.origin === "mine" ? "Your script · " : ""}{NARRATIVES[p.brief.narrative].label} · {p.brief.format === "reel" ? "Reel" : "YouTube"} · {minutesLabel(p.brief.minutes)} · {p.budget.toLocaleString("en-GB")} words · {p.brief.factual ? "fact-checked" : "fiction"}
         </Label>
         {p.pick ? (
           <>
@@ -63,6 +63,15 @@ export function ProjectView({ initial }: { initial: ProjectDetail }) {
         {!active.length && <JobError job={lastFinished} />}
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       </div>
+
+      {/* ---- your own script, not laid out (the job failed or was cancelled) */}
+      {p.brief.origin === "mine" && !p.narration && !active.length && (
+        <section aria-labelledby="own-h" className="mt-12 max-w-xl">
+          <h2 id="own-h" className="font-serif text-[1.75rem] leading-tight tracking-[-0.015em] text-text">Your script isn't laid out yet</h2>
+          <p className="mt-2 text-muted">Claude splits it into lines and loops and marks the beats. Your words stay exactly as you wrote them.</p>
+          <button type="button" onClick={() => act(`/projects/${p.id}/import`, {})} className={`${button.primary} mt-6`}>Lay it out</button>
+        </section>
+      )}
 
       {/* ---- Step 2a: pick a master loop */}
       {p.options && !p.pick && (

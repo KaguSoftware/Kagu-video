@@ -9,12 +9,12 @@ import { LineId } from "./scene";
 
 /**
  * Who says a line. Story videos have one narrator. Self-branding videos are a
- * dialogue: "kagu" (the Kagu mark, voiced with the robot effect) and "client"
- * (the person who wants something built, in the plain voice).
+ * dialogue: "kagu" (the Kagu mark) and "client" (the person who wants something
+ * built). Each speaker can have its own voice (voice-choice.json, the Voice step).
  */
 export const SPEAKERS = {
   narrator: "The narrator. Every line of a story video.",
-  kagu: "Kagu, the talking Kagu mark: the studio itself. Confident, quick, a little cheeky. Voiced with the robot effect.",
+  kagu: "Kagu, the talking Kagu mark: the studio itself. Confident, quick, a little cheeky.",
   client: "The client: someone who needs something built. Plain and human.",
 } as const;
 export type Speaker = keyof typeof SPEAKERS;

@@ -49,7 +49,7 @@ function need(id: string) {
 export const isLocked = (n: NarrationFile, line: ScriptLine) => Boolean(n.lockedAt) || line.locked;
 
 /** What the reviewers and the rewrite step see of the narration. */
-function narrationForClaude(n: NarrationFile) {
+export function narrationForClaude(n: NarrationFile) {
   return { loops: n.loops.map((l) => ({ id: l.id, lines: l.lines.map(({ sources: _s, locked, ...rest }) => ({ ...rest, locked: locked || Boolean(n.lockedAt) })) })) };
 }
 
@@ -244,7 +244,7 @@ export function flaggedLines(id: string): string[] {
 // ---------------------------------------------------------------- rewrite (directed, and the fix loop)
 
 /** The fact-checker's verdicts, so a rewrite never brings back a claim it rejected (latest round). */
-function factsForRewrite(id: string) {
+export function factsForRewrite(id: string) {
   const f = readJson(join(storyPaths(id).reviewDir, "factcheck.json"), FactCheckOutput);
   if (!f || f.mode !== "facts") return null;
   return {

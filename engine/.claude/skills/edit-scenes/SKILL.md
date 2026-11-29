@@ -1,6 +1,6 @@
 ---
 name: edit-scenes
-description: Fixes or adds individual shots in a finished stick-figure video - regenerates one scene from a note as 2-3 options, turns a beat described in plain words into shots plus any new narration line, or fixes a batch of flagged scenes - using only ids from the animation library it is given. Returns the step's JSON.
+description: Fixes or adds individual shots in a finished stick-figure video - regenerates one scene from a note as 2-3 options, turns a beat described in plain words into shots plus any new narration line, fixes a batch of flagged scenes, or changes whichever scenes a prompt is about - using only ids from the animation library it is given. Returns the step's JSON.
 ---
 
 # edit-scenes
@@ -115,6 +115,30 @@ same `sceneId` and the same `lineIds`, fixed according to its note.
 - Fix what the note names and anything that breaks the rules above; keep the
   rest of the shot. Flagged scenes may be next to each other: keep them
   consistent with each other too.
+
+## step: revisescenes
+
+**Input:** instead of `around` and a few `lines`: `scenes` (every shot of the
+video, compact, each with its `id`), `lines` (every line, with `seconds`,
+`energy` and `beats`), `direction` (Majed's prompt in his words: "more
+close-ups in loop 2", "make the whole thing feel like night", "the office
+scenes are boring", "use the lighthouse more"), `focus` (the scenes he has
+selected, full; empty when the prompt is about the whole video) and
+`earlier` (his last few scene prompts and what you did, oldest first).
+
+**Return:** `scenes`: only the scenes you change, each `{sceneId, scene}`
+with its own `lineIds` unchanged, and `note`: one or two sentences on what
+you changed and where.
+
+- Do what the prompt asks, as much as it asks, and nothing else. With a
+  `focus`, change those scenes (and a neighbour only if the prompt needs it
+  for continuity). Without one, find the scenes the prompt is about; a prompt
+  about the feel of the whole video may touch many (at most 50).
+- Every scene you don't return stays exactly as it is, so changed scenes
+  must still fit the unchanged ones around them (look them up in `scenes`).
+- You can't add, delete, split or move scenes, or change narration. If the
+  prompt needs that, do what you can with the shots and say in `note` what
+  Majed should do in the editor (insert a beat, delete a scene, edit a line).
 
 ## Checklist
 

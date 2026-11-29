@@ -5,7 +5,8 @@ import { JobError, JobProgress } from "@/components/job-progress";
 import { JobBar, StepHead } from "@/components/step-head";
 import { VarietyPanel } from "@/components/variety-panel";
 import { button } from "@/components/ui";
-import { call, ScenesState, StoryboardState, type ProjectDetail } from "@/lib/api";
+import { ScenePrompt } from "@/components/scene-prompt";
+import { call, JobResponse, ScenesState, StoryboardState, type ProjectDetail } from "@/lib/api";
 import { clock } from "@/lib/format";
 import { useAct } from "@/lib/use-act";
 import { useProject } from "@/lib/use-project";
@@ -40,6 +41,18 @@ export function StoryboardView({ initial }: { initial: ProjectDetail }) {
   }, [reload, load]);
   useEffect(() => void load(), [load, lastFinished?.id]);
   const { act, cancel, error } = useAct(refresh);
+  const [promptError, setPromptError] = useState<string | null>(null);
+  const send = async (path: string, body: unknown) => {
+    setPromptError(null);
+    try {
+      await call(path, JobResponse, { body });
+      await refresh();
+      return true;
+    } catch (e) {
+      setPromptError((e as Error).message);
+      return false;
+    }
+  };
 
   const stage = p.pipeline.stages[5]!;
   const busy = active.length > 0;
@@ -70,10 +83,10 @@ export function StoryboardView({ initial }: { initial: ProjectDetail }) {
         {scenes && <Link href={`/p/${p.id}/cast`} className={button.secondary}>Edit the cast</Link>}
       </StepHead>
 
-      <JobBar live={busy || Boolean(error) || lastFinished?.status === "failed"}>
+      <JobBar live={busy || Boolean(error || promptError) || lastFinished?.status === "failed"}>
         <JobProgress jobs={active} onCancel={cancel} />
         {!busy && <JobError job={lastFinished} />}
-        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+        {(error || promptError) && <p role="alert" className="whitespace-pre-wrap text-sm text-danger">{error ?? promptError}</p>}
       </JobBar>
 
       {!voiced && !scenes ? (
@@ -100,6 +113,8 @@ export function StoryboardView({ initial }: { initial: ProjectDetail }) {
           </dl>
           {report.stats.timedBy === "estimate" && <p className="mt-4 max-w-2xl text-sm text-caution">These scenes were planned before the script was voiced, so their timing is an estimate. Plan them again to follow the voice.</p>}
           {report.style && <p className="mt-6 max-w-2xl text-muted"><span className="eyebrow mr-2 text-faint">Look</span>{report.style}</p>}
+
+          {voiced && <ScenePrompt id={p.id} focus={[]} prompts={p.prompts} active={active} send={send} className="mt-10 max-w-4xl" />}
 
           <VarietyPanel project={p.id} trigger={lastFinished?.id} />
 

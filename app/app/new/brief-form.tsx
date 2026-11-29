@@ -1,5 +1,5 @@
 "use client";
-import { DEFAULT_WPM, FORMAT_MINUTES, NARRATIVE_GROUPS, NARRATIVES, wordBudget, type NarrativeGroup, type NarrativeId } from "@studio/schema";
+import { countWords, DEFAULT_WPM, FORMAT_MINUTES, NARRATIVE_GROUPS, NARRATIVES, wordBudget, type NarrativeGroup, type NarrativeId } from "@studio/schema";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { z } from "zod";
@@ -27,11 +27,22 @@ const GROUP_DEFAULTS: Record<NarrativeGroup, { narrative: NarrativeId; format: "
   },
 };
 const topics = (g: NarrativeGroup) => (Object.entries(NARRATIVES) as [NarrativeId, (typeof NARRATIVES)[NarrativeId]][]).filter(([, n]) => n.group === g);
+/** An own script's length as the worker works it out (worker/src/story.ts minutesOf): words at the speaking rate, to five seconds. */
+function scriptLength(script: string, format: "youtube" | "reel") {
+  const words = countWords(script);
+  const seconds = Math.max(5, Math.round((words / DEFAULT_WPM) * 60 / 5) * 5);
+  const { min, max } = FORMAT_MINUTES[format];
+  return { words, seconds, fits: seconds >= min * 60 && seconds <= max * 60 };
+}
+const clockOf = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
 const Created = z.object({ brief: z.object({ id: z.string() }).loose(), job: Job });
 
 export function BriefForm() {
   const router = useRouter();
-  const ids = { sentence: useId(), notes: useId(), err: useId() };
+  const ids = { sentence: useId(), script: useId(), notes: useId(), err: useId() };
+  const [writer, setWriter] = useState<"claude" | "me">("claude");
+  const [script, setScript] = useState("");
   const [sentence, setSentence] = useState("");
   const [group, setGroup] = useState<NarrativeGroup>("story");
   const [narrative, setNarrative] = useState<NarrativeId>("mystery");
@@ -41,7 +52,9 @@ export function BriefForm() {
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const tooShort = sentence.trim().length < 8;
+  const mine = writer === "me";
+  const own = scriptLength(script, format);
+  const tooShort = mine ? script.trim().length < 40 : sentence.trim().length < 8;
   const preset = GROUP_DEFAULTS[group];
 
   function pickGroup(g: NarrativeGroup) {
@@ -56,11 +69,14 @@ export function BriefForm() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (tooShort) return setError("Write at least a few words: who, and what happens.");
+    if (tooShort) return setError(mine ? "Paste the whole script: at least a few lines." : "Write at least a few words: who, and what happens.");
+    if (mine && !own.fits) return setError(`Your script runs about ${clockOf(own.seconds)}; a ${format === "reel" ? "Reel" : "YouTube video"} runs ${clockOf(FORMAT_MINUTES[format].min * 60)} to ${clockOf(FORMAT_MINUTES[format].max * 60)}. Pick the other format, or trim it.`);
     setBusy(true);
     setError(null);
     try {
-      const r = await call("/projects", Created, { body: { sentence: sentence.trim(), narrative, format, minutes, factual, ...(notes.trim() ? { notes: notes.trim() } : {}) } });
+      const extra = notes.trim() ? { notes: notes.trim() } : {};
+      const body = mine ? { script: script.trim(), narrative, format, factual, ...extra } : { sentence: sentence.trim(), narrative, format, minutes, factual, ...extra };
+      const r = await call("/projects", Created, { body });
       router.push(`/p/${r.brief.id}`);
     } catch (err) {
       setError((err as Error).message);
@@ -84,6 +100,47 @@ export function BriefForm() {
         </div>
       </fieldset>
 
+      <fieldset>
+        <legend className={label}>Who writes it?</legend>
+        <div className="mt-3 inline-flex rounded-full bg-raised p-1 ring-1 ring-inset ring-hairline">
+          {([["claude", "Claude writes it"], ["me", "I'll write it"]] as const).map(([w, t]) => (
+            <label key={w} className={`cursor-pointer rounded-full px-4 py-1.5 text-sm font-medium transition-colors duration-200 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-text ${writer === w ? "bg-text text-room" : "text-muted hover:text-text"}`}>
+              <input type="radio" name="writer" value={w} checked={writer === w} onChange={() => { setWriter(w); setError(null); }} className="sr-only" />
+              {t}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      {mine ? (
+      <div>
+        <label htmlFor={ids.script} className="sr-only">
+          Your script
+        </label>
+        <textarea
+          id={ids.script}
+          value={script}
+          onChange={(e) => setScript(e.target.value)}
+          rows={12}
+          autoFocus
+          spellCheck
+          placeholder={group === "brand" ? "Client: We need people to book courts from their phone.\nKagu: Then let me show you Touch Padel.\n…" : "The keeper climbs the stairs at dusk, like every night for three years.\nHe counts the oil. Drop by drop.\n…"}
+          aria-invalid={Boolean(error) && (tooShort || !own.fits)}
+          aria-describedby={error ? ids.err : undefined}
+          className={`${field} min-h-72 resize-y rounded-xl px-5 py-4 font-serif text-[1.1875rem] leading-relaxed placeholder:text-faint/70`}
+        />
+        <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+          <p className={hint}>
+            Paste it as it should be read. {group === "brand" ? "Start lines with Kagu: or Client: to say who speaks. " : ""}[Square brackets] are stage directions. Claude only splits it into lines and loops: every word stays yours.
+          </p>
+          {own.words > 0 && (
+            <p className={`mono shrink-0 text-[0.6875rem] ${own.fits ? "text-faint" : "text-danger"}`} aria-live="polite">
+              {own.words.toLocaleString("en-GB")} words · about {clockOf(own.seconds)} at {DEFAULT_WPM} wpm{own.fits ? "" : ` · too ${own.seconds < FORMAT_MINUTES[format].min * 60 ? "short" : "long"} for a ${format === "reel" ? "Reel" : "YouTube video"}`}
+            </p>
+          )}
+        </div>
+      </div>
+      ) : (
       <div>
         <label htmlFor={ids.sentence} className="sr-only">
           The premise, in one sentence
@@ -101,6 +158,7 @@ export function BriefForm() {
         />
         <p className={`${hint} mt-2`}>{preset.hint}</p>
       </div>
+      )}
 
       <fieldset>
         <legend className={label}>{group === "brand" ? "Topic" : "How it's told"}</legend>
@@ -130,6 +188,13 @@ export function BriefForm() {
             ))}
           </div>
         </fieldset>
+        {mine ? (
+          <div>
+            <p className={label}>Length</p>
+            <p className="mt-3 text-sm text-muted">Set by your script{own.words ? `: about ${clockOf(own.seconds)}` : ""}.</p>
+            <p className="mt-2 text-xs text-faint">{format === "reel" ? `Reels run ${FORMAT_MINUTES.reel.min * 60}–${FORMAT_MINUTES.reel.max * 60} s.` : `YouTube videos run ${FORMAT_MINUTES.youtube.min}–${FORMAT_MINUTES.youtube.max} min.`}</p>
+          </div>
+        ) : (
         <fieldset>
           <legend className={label}>Length</legend>
           <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -145,6 +210,7 @@ export function BriefForm() {
             {format === "reel" ? `Reels run ${FORMAT_MINUTES.reel.min * 60}–${FORMAT_MINUTES.reel.max * 60} s: one master loop, two or three micro loops.` : "One chapter loop every 45–90 seconds."}
           </p>
         </fieldset>
+        )}
       </div>
 
       {group === "brand" ? (
@@ -174,16 +240,16 @@ export function BriefForm() {
 
       <div>
         <label htmlFor={ids.notes} className={label}>
-          Direction for the writer <span className="font-normal text-faint">(optional)</span>
+          {mine ? "Notes for Claude" : "Direction for the writer"} <span className="font-normal text-faint">(optional)</span>
         </label>
-        <textarea id={ids.notes} value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} placeholder="Tone, audience, a detail it must include." className={`${field} mt-2 resize-y`} />
+        <textarea id={ids.notes} value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} placeholder={mine ? "How it should be performed, who it's for. Your words won't change." : "Tone, audience, a detail it must include."} className={`${field} mt-2 resize-y`} />
       </div>
 
       <div className="flex flex-wrap items-center gap-5 border-t border-hairline pt-8">
         <button type="submit" disabled={busy} className={button.primary}>
-          {busy ? "Starting…" : "Write three options"}
+          {busy ? "Starting…" : mine ? "Lay out my script" : "Write three options"}
         </button>
-        <span className="font-mono text-[0.6875rem] text-faint">Usually under a minute</span>
+        <span className="font-mono text-[0.6875rem] text-faint">{mine ? "A minute or two" : "Usually under a minute"}</span>
         {error && (
           <p id={ids.err} role="alert" className="w-full text-sm text-danger">
             {error}

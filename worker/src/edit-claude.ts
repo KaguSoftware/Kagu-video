@@ -243,20 +243,38 @@ export async function fixScenesEdit(id: string, items: { scene: string; note: st
         return !got ? [`no fix for ${x.scene}`] : got.scene.lineIds.join() !== want.join() ? [`${x.scene} must keep its lines ${want.join(", ")}`] : [];
       }),
   });
+  // only the flagged scenes, once each, in the order they were flagged
+  const fixed = items.map((x) => out.scenes.find((s) => s.sceneId === x.scene)!);
+  return commitScenes(id, b, fixed, o.label ?? `fixed ${items.map((x) => x.scene).join(", ")}`, o);
+}
+
+/**
+ * Claude's new shots for existing scenes, through the storyboard step's checks
+ * and the variety guard, committed as one version. A shot code cannot make
+ * valid keeps the scene as it was (and says so in the notes).
+ */
+async function commitScenes(id: string, b: Base, fixed: { sceneId: string; scene: DraftScene }[], label: string, o: EditOptions): Promise<EditResult> {
+  const { ops, flags } = prepareScenes(id, b, fixed);
+  const result = await applyEdit(id, { label: label.slice(0, 80), ops: ops as never }, o);
+  result.notes.push(...flags);
+  return result;
+}
+
+/** The scene.replace operations for Claude's shots, normalised and guarded, and the notes on what code changed. */
+function prepareScenes(id: string, b: Base, fixed: { sceneId: string; scene: DraftScene }[]): { ops: EditOpIn[]; flags: string[] } {
   const ctx = ctxFor(b.draft);
   const ops: EditOpIn[] = [];
   const flags: string[] = [];
-  for (const x of items) {
-    const got = out.scenes.find((s) => s.sceneId === x.scene)!;
+  for (const got of fixed) {
     const n = normalise(got.scene, got.scene.lineIds, ctx, b.headfakes);
     if (!n.shot || n.problems.length) {
-      flags.push(`${x.scene} kept as it was: Claude's fix could not be made valid (${n.problems.join("; ")})`);
+      flags.push(`${got.sceneId} kept as it was: Claude's shot could not be made valid (${n.problems.join("; ")})`);
       continue;
     }
-    flags.push(...n.flags.map((f) => `${x.scene}: ${f}`));
-    ops.push({ op: "scene.replace", scene: x.scene, with: body(n.shot) });
+    flags.push(...n.flags.map((f) => `${got.sceneId}: ${f}`));
+    ops.push({ op: "scene.replace", scene: got.sceneId, with: body(n.shot) });
   }
-  if (!ops.length) throw new EditError(`none of the fixes could be made valid:\n  - ${flags.join("\n  - ")}`);
+  if (!ops.length) throw new EditError(`none of the new shots could be made valid:\n  - ${flags.join("\n  - ")}`);
   const { draft: after } = applyOps(b.draft, ops as never, { sfxTags: Object.keys(ctx.sfx) });
   const g = guard(id, after, ops.map((x) => (x as { scene: string }).scene), (l) => b.times.get(l)?.start ?? 0, b.headfakes);
   for (const op of ops as { scene: string; with: { camera: string } }[]) {
@@ -266,8 +284,62 @@ export async function fixScenesEdit(id: string, items: { scene: string; note: st
       flags.push(...r.flags.map((f) => `${op.scene}: ${f}`));
     }
   }
-  const result = await applyEdit(id, { label: o.label ?? `fixed ${items.map((x) => x.scene).join(", ")}`, ops: ops as never }, o);
-  result.notes.push(...flags);
-  return result;
+  return { ops, flags };
+}
+
+// ---------------------------------------------------------------- revisescenes (the prompt box)
+
+/**
+ * A prompt on the scenes ("more close-ups in loop 2", "make the whole thing
+ * feel like night"). Claude sees every shot and line, changes only the scenes
+ * the prompt is about (same ids, same lines), and the result is one version.
+ * `focus`: scenes the prompt is aimed at (a selection in the editor).
+ */
+export async function reviseScenesEdit(id: string, direction: string, o: EditOptions & { focus?: string[]; earlier?: { asked: string; did: string }[]; signal?: AbortSignal; dryRun: true }): Promise<{ ops: EditOpIn[]; note: string; changed: string[] }>;
+export async function reviseScenesEdit(id: string, direction: string, o?: EditOptions & { focus?: string[]; earlier?: { asked: string; did: string }[]; signal?: AbortSignal; dryRun?: false }): Promise<EditResult & { note: string; changed: string[] }>;
+export async function reviseScenesEdit(id: string, direction: string, o: EditOptions & { focus?: string[]; earlier?: { asked: string; did: string }[]; signal?: AbortSignal; dryRun?: boolean } = {}): Promise<(EditResult | { ops: EditOpIn[] }) & { note: string; changed: string[] }> {
+  if (!direction.trim()) throw new EditError("say what to change");
+  const b = base(id);
+  const scenes = b.draft.scenes.scenes;
+  const byId = new Map(scenes.map((s) => [s.id, s]));
+  const focus = (o.focus ?? []).filter((f) => byId.has(f));
+  const beats = new Map(loadStoryLines(b));
+  const input = {
+    ...common(b),
+    scenes: scenes.map((s) => ({ id: s.id, ...compactShot(s as Shot) })),
+    lines: b.draft.script.lines.map((l) => {
+      const t = b.times.get(l.id);
+      return { id: l.id, text: l.text, energy: l.energy, seconds: t ? Math.round((t.end - t.start) * 10) / 10 : null, beats: beats.get(l.id) ?? [] };
+    }),
+    direction: direction.trim(),
+    focus: focus.map((f) => byId.get(f)!),
+    earlier: o.earlier ?? [],
+  };
+  const out = await callStep({
+    project: id,
+    step: "revisescenes",
+    input,
+    signal: o.signal,
+    check: (r) => {
+      const errors: string[] = [];
+      const seen = new Set<string>();
+      for (const x of r.scenes) {
+        const s = byId.get(x.sceneId);
+        if (!s) errors.push(`there is no scene ${x.sceneId}`);
+        else if (x.scene.lineIds.join() !== s.lineIds.join()) errors.push(`${x.sceneId} must keep its lines ${s.lineIds.join(", ")}`);
+        if (seen.has(x.sceneId)) errors.push(`${x.sceneId} is changed twice`);
+        seen.add(x.sceneId);
+      }
+      return errors;
+    },
+  });
+  if (o.dryRun) {
+    const { ops } = prepareScenes(id, b, out.scenes);
+    return { ops, note: out.note, changed: ops.map((x) => (x as { scene: string }).scene) };
+  }
+  const result = await commitScenes(id, b, out.scenes, `prompt: ${direction.trim()}`, o);
+  const changed = result.version.ops.flatMap((op) => ("scene" in op && typeof op.scene === "string" ? [op.scene] : []));
+  result.notes.push(`Claude: ${out.note}`);
+  return { ...result, note: out.note, changed };
 }
 

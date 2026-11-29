@@ -121,6 +121,8 @@ export const Brief = z
     wpm: z.number().min(100).max(240).default(LEGACY_WPM),
     /** Extra direction for the writer (tone, audience, must-include). Optional. */
     notes: z.string().max(2000).default(""),
+    /** Who wrote the words: "claude" (options, loop map, narration) or "mine" (Majed pasted his own script; story/source.txt). */
+    origin: z.enum(["claude", "mine"]).default("claude"),
     createdAt: z.iso.datetime(),
   })
   .superRefine((b, ctx) => {
@@ -284,6 +286,30 @@ export const RewriteOutput = z
   })
   .superRefine((r, ctx) => uniqueIds(r.lines, "line", ["lines"], ctx));
 export type RewriteOutput = z.infer<typeof RewriteOutput>;
+
+/**
+ * "I'll write the script": Claude lays a pasted script out as loops and lines
+ * without changing its words (code compares them), and works out the loop map
+ * and the story's promise from what is there.
+ */
+export const ImportOutput = z.strictObject({
+  story: MasterOption.omit({ id: true, hook: true }).describe("The story the script tells: title, logline, stakes, big question, ending twist, why it works"),
+  loopmap: LoopMapOutput,
+  narration: NarrationOutput,
+});
+export type ImportOutput = z.infer<typeof ImportOutput>;
+
+/**
+ * A prompt on the whole script ("make it scarier", "change the ending"):
+ * the whole narration back, with the loop map kept in step. Lines may be
+ * added, dropped or renumbered; locked lines come back word for word.
+ */
+export const ReviseOutput = z.strictObject({
+  loopmap: LoopMapOutput,
+  narration: NarrationOutput,
+  note: z.string().min(1).describe("One or two sentences on what you changed and where"),
+});
+export type ReviseOutput = z.infer<typeof ReviseOutput>;
 
 // ---------------------------------------------------------------- narration file (what the editor edits)
 
@@ -461,7 +487,7 @@ export type ReviewHistoryFile = z.infer<typeof ReviewHistoryFile>;
 
 // ---------------------------------------------------------------- run bookkeeping
 
-export const StepName = z.enum(["options", "loopmap", "narration", "rewrite", "factcheck", "critic", "cast", "storyboard", "regenerate", "beat", "fixscenes", "reelcut", "customshot"]);
+export const StepName = z.enum(["options", "loopmap", "narration", "rewrite", "factcheck", "critic", "cast", "storyboard", "regenerate", "beat", "fixscenes", "reelcut", "customshot", "import", "revise", "revisescenes"]);
 export type StepName = z.infer<typeof StepName>;
 
 /** projects/<id>/usage.jsonl: one line per `claude -p` call. */
@@ -486,6 +512,31 @@ export const UsageRecord = z.strictObject({
   sessionId: z.string().nullable(),
 });
 export type UsageRecord = z.infer<typeof UsageRecord>;
+
+/**
+ * projects/<id>/prompts.json: what Majed asked Claude in the prompt box, and
+ * what came of it. A script prompt keeps the script from before it
+ * (prompts/<n>.json) for undo; a scenes prompt is a version (roll back).
+ */
+export const PromptEntry = z.strictObject({
+  n: z.int().positive(),
+  scope: z.enum(["script", "scenes"]),
+  direction: z.string(),
+  /** what it was aimed at: line ids or scene ids; [] = the whole script or video */
+  focus: z.array(z.string()).default([]),
+  note: z.string(),
+  /** line ids or scene ids that changed (removed lines included) */
+  changed: z.array(z.string()),
+  at: z.iso.datetime(),
+  /** script: the narration's updatedAt right after; undo only while it still matches */
+  after: z.string().nullable().default(null),
+  /** scenes: the version the edit made */
+  version: z.int().nullable().default(null),
+  undone: z.boolean().default(false),
+});
+export type PromptEntry = z.infer<typeof PromptEntry>;
+export const PromptLog = z.strictObject({ version: z.literal(1), entries: z.array(PromptEntry) });
+export type PromptLog = z.infer<typeof PromptLog>;
 
 /** projects/<id>/steps.json: finished steps and the inputs they ran on, so a rerun skips them. */
 export const StepsFile = z.strictObject({

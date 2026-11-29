@@ -7,7 +7,8 @@ import { z } from "zod";
 import { JobError, JobProgress } from "@/components/job-progress";
 import { ReviewScores } from "@/components/review-scores";
 import { TensionGraph } from "@/components/tension-graph";
-import { button, field, paperButton } from "@/components/ui";
+import { PromptBox } from "@/components/prompt-box";
+import { button, paperButton } from "@/components/ui";
 import { UsageLine } from "@/components/usage-line";
 import { call, JobResponse, type ProjectDetail } from "@/lib/api";
 import { clock } from "@/lib/format";
@@ -26,13 +27,13 @@ export function ScriptEditor({ initial }: { initial: ProjectDetail }) {
   const [save, setSave] = useState<Save>({ state: "saved" });
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [anchor, setAnchor] = useState<string | null>(null);
-  const [direction, setDirection] = useState("");
+  const [seed, setSeed] = useState<{ text: string; key: number } | null>(null);
+  const [asked, setAsked] = useState<string | null>(null);
   const [pending, setPending] = useState<{ lineIds: string[]; direction: string } | null>(null);
   const [showDecided, setShowDecided] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const dirty = useRef(false);
-  const directionRef = useRef<HTMLInputElement>(null);
 
   const scriptLocked = Boolean(draft.lockedAt);
   const loopmap = p.loopmap!;
@@ -130,7 +131,7 @@ export function ScriptEditor({ initial }: { initial: ProjectDetail }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && selected.size && !(e.target instanceof HTMLInputElement)) setSelected(new Set());
+      if (e.key === "Escape" && selected.size && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement)) setSelected(new Set());
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -185,17 +186,28 @@ export function ScriptEditor({ initial }: { initial: ProjectDetail }) {
   const setLineLocks = (locked: boolean) => {
     for (const id of selectedIds) edit(id, { locked });
   };
-  const rewrite = (ids: string[], dir: string) =>
+  /** The prompt box: selected lines get a rewrite to accept or reject; with nothing selected, the whole script changes (with undo). */
+  const ask = async (dir: string) =>
+    Boolean(
+      await run(async () => {
+        if (selectedIds.length) {
+          await call(`/projects/${p.id}/rewrite`, JobResponse, { body: { lineIds: selectedIds, direction: dir } });
+          setPending({ lineIds: selectedIds, direction: dir });
+        } else await call(`/projects/${p.id}/prompt`, JobResponse, { body: { direction: dir } });
+        setAsked(dir);
+        await reload();
+        return true;
+      }),
+    );
+  const undoPrompt = () =>
     run(async () => {
-      await call(`/projects/${p.id}/rewrite`, JobResponse, { body: { lineIds: ids, direction: dir } });
-      setPending({ lineIds: ids, direction: dir });
-      setDirection("");
+      const r = await call(`/projects/${p.id}/prompt/undo`, Saved, { body: {} });
+      setDraft(r.narration);
       await reload();
     });
   const startRewriteFrom = (c: Comment) => {
     setSelected(new Set(c.lineIds));
-    setDirection(c.message || c.title);
-    setTimeout(() => directionRef.current?.focus(), 0);
+    setSeed({ text: c.message || c.title, key: Date.now() });
   };
   const job = (path: string) => run(async () => { await call(`/projects/${p.id}/${path}`, JobResponse, { body: {} }); await reload(); });
   const lock = (force = false) =>
@@ -215,10 +227,16 @@ export function ScriptEditor({ initial }: { initial: ProjectDetail }) {
   const errors = report.findings.filter((f) => f.level === "error");
   const warnings = report.findings.filter((f) => f.level === "warning");
   const canLock = !errors.length && !openBlockers.length;
+  // the prompt box: what it has done, and whether the last whole-script change can still be undone
+  const scriptPrompts = p.prompts.filter((e) => e.scope === "script");
+  const lastPrompt = scriptPrompts.at(-1);
+  const undoable = lastPrompt && !lastPrompt.undone && !lastPrompt.focus.length && lastPrompt.after === draft.updatedAt && !scriptLocked;
+  const changedByPrompt = useMemo(() => new Set(undoable ? lastPrompt.changed : []), [undoable, lastPrompt]);
+  const promptJob = active.find((j) => j.kind === "revise" || j.kind === "rewrite");
   const pendingAnchor = pending ? [...pending.lineIds].sort((a, b) => order.indexOf(a) - order.indexOf(b)).at(-1) : undefined;
 
   return (
-    <div className="mx-auto max-w-[1440px] px-6 pb-40 pt-8">
+    <div className="mx-auto max-w-[1440px] px-6 pb-16 pt-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <Label n={4}>Script · Your call</Label>
@@ -241,6 +259,7 @@ export function ScriptEditor({ initial }: { initial: ProjectDetail }) {
       )}
 
       <div className="mt-6 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_23rem]">
+        <div className="min-w-0">
         {/* ---------------- the page */}
         <article aria-label="Narration" className="paper rounded-lg px-3 py-6 shadow-[0_1px_0_0_var(--color-paper-edge)] sm:px-6">
           {scriptLocked && (
@@ -277,6 +296,7 @@ export function ScriptEditor({ initial }: { initial: ProjectDetail }) {
                       locked={scriptLocked || line.locked}
                       scriptLocked={scriptLocked}
                       selected={selected.has(line.id)}
+                      changed={changedByPrompt.has(line.id)}
                       findings={findingsByLine.get(line.id) ?? []}
                       checked={checked.get(line.id) ?? []}
                       words={countWords(line.text)}
@@ -302,6 +322,38 @@ export function ScriptEditor({ initial }: { initial: ProjectDetail }) {
             );
           })}
         </article>
+
+        {/* ---------------- the prompt box: always here; selected lines narrow it and bring their tools */}
+        <div className="sticky bottom-4 z-30 mt-6">
+          <PromptBox
+            scope={selectedIds.length ? `${selectedIds.length} line${selectedIds.length > 1 ? "s" : ""} · ${selectedIds.length > 3 ? `${selectedIds[0]}–${selectedIds.at(-1)}` : selectedIds.join(", ")}` : "Whole script"}
+            placeholder={selectedIds.length ? "What should these lines do? “make this the shocking reveal”, “add a joke”, “shorter”" : "What should change? “make it scarier”, “change the ending”, “more jokes in the middle”"}
+            examples={selectedIds.length ? ["Shorter", "Make this the reveal", "Funnier", "More tension"] : ["Make it scarier", "Tighter, cut the slow parts", "Punchier opening", "Spell out the numbers"]}
+            disabled={scriptLocked || selectedLocked.length > 0 || busy || (active.length > 0 && !promptJob)}
+            disabledReason={scriptLocked ? "The script is locked. Unlock it to change it." : selectedLocked.length ? `${selectedLocked.join(", ")} locked: unlock to rewrite` : active.length ? "Waiting for the job that's running." : undefined}
+            running={promptJob ? (asked ?? promptJob.label) : null}
+            onSend={ask}
+            seed={seed}
+            history={scriptPrompts}
+            describe={(e) => (e.focus.length ? `rewrite of ${e.focus.length > 3 ? `${e.focus[0]}–${e.focus.at(-1)}` : e.focus.join(", ")}, to accept or reject` : e.changed.length ? `${e.changed.length} line${e.changed.length > 1 ? "s" : ""} changed` : "nothing changed")}
+            onUndo={undoable ? () => void undoPrompt() : undefined}
+            tools={
+              selectedIds.length > 0 && !scriptLocked ? (
+                <>
+                  <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Tone">
+                    <span className="eyebrow mr-1 text-faint">Tone</span>
+                    {TONES.map((t) => (
+                      <button key={t.id} type="button" onClick={() => applyTone(t)} title={`energy ${t.energy} · ${t.delivery}`} className="rounded px-2 py-1 text-sm text-muted ring-1 ring-inset ring-hairline hover:bg-raised hover:text-text">{t.label}</button>
+                    ))}
+                  </div>
+                  <button type="button" onClick={() => setLineLocks(selectedLocked.length !== selectedIds.length)} className={button.quiet}>{selectedLocked.length === selectedIds.length ? "Unlock lines" : "Lock lines"}</button>
+                  <button type="button" onClick={() => setSelected(new Set())} className={`${button.quiet} ml-auto`}>Whole script <span className="text-faint">esc</span></button>
+                </>
+              ) : undefined
+            }
+          />
+        </div>
+        </div>
 
         {/* ---------------- the rail */}
         <aside aria-label="Checks and review" className="space-y-8 lg:sticky lg:top-[84px] lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto lg:pr-1">
@@ -390,34 +442,11 @@ export function ScriptEditor({ initial }: { initial: ProjectDetail }) {
 
           <div className="border-t border-hairline pt-4">
             <UsageLine usage={p.usage} />
-            <p className="mt-2 text-xs text-faint">Click a line id to select it; shift-click for a range. Alt + ↑/↓ moves between lines.</p>
+            <p className="mt-2 text-xs text-faint">Click a line id to select it; shift-click for a range. Alt + ↑/↓ moves between lines. Press / to ask Claude for a change.</p>
           </div>
         </aside>
       </div>
 
-      {/* ---------------- selection toolbar */}
-      {selectedIds.length > 0 && !scriptLocked && (
-        <div role="toolbar" aria-label="Selected lines" className="fixed inset-x-0 bottom-4 z-40 mx-auto w-[min(60rem,calc(100%-2rem))] rounded-lg bg-lifted px-4 py-3 shadow-2xl ring-1 ring-edge/60">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-            <p className="tabular text-sm font-medium text-text">
-              {selectedIds.length} line{selectedIds.length > 1 ? "s" : ""} <span className="font-normal text-muted">{selectedIds.length > 3 ? `${selectedIds[0]}–${selectedIds.at(-1)}` : selectedIds.join(", ")}</span>
-            </p>
-            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Tone">
-              <span className="eyebrow mr-1 text-faint">Tone</span>
-              {TONES.map((t) => (
-                <button key={t.id} type="button" onClick={() => applyTone(t)} title={`energy ${t.energy} · ${t.delivery}`} className="rounded px-2 py-1 text-sm text-muted ring-1 ring-inset ring-hairline hover:bg-raised hover:text-text">{t.label}</button>
-              ))}
-            </div>
-            <button type="button" onClick={() => setLineLocks(selectedLocked.length !== selectedIds.length)} className={button.quiet}>{selectedLocked.length === selectedIds.length ? "Unlock lines" : "Lock lines"}</button>
-            <button type="button" onClick={() => setSelected(new Set())} className={`${button.quiet} ml-auto`}>Clear <span className="text-faint">esc</span></button>
-          </div>
-          <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (direction.trim()) void rewrite(selectedIds, direction.trim()); }}>
-            <label htmlFor="direction" className="sr-only">Rewrite direction</label>
-            <input ref={directionRef} id="direction" value={direction} onChange={(e) => setDirection(e.target.value)} placeholder={selectedLocked.length ? `${selectedLocked.join(", ")} locked: unlock to rewrite` : "Rewrite with direction: “make this the shocking reveal”, “add a joke”, “shorter”"} disabled={selectedLocked.length > 0} className={`${field} py-2`} />
-            <button type="submit" disabled={!direction.trim() || busy || selectedLocked.length > 0 || active.length > 0} className={button.primary}>Rewrite</button>
-          </form>
-        </div>
-      )}
     </div>
   );
 }
