@@ -13,6 +13,13 @@ describe("showcase", () => {
     expect(ShowcaseInScene.safeParse({ motion: "flick", shots: ["tp_app_nope"] }).error?.issues[0]?.message).toMatch(/unknown showcase shot "tp_app_nope"/);
   });
 
+  it("shows the operator (desktop shots) wherever a window goes, never as a phone", () => {
+    expect(ShowcaseInScene.safeParse({ motion: "browser", shots: ["tp_op_floor", "tp_op_money_in"] }).success).toBe(true);
+    expect(ShowcaseInScene.safeParse({ motion: "split", shots: ["tp_app_book", "tp_op_till"] }).success).toBe(true);
+    expect(ShowcaseInScene.safeParse({ motion: "orbit", shots: ["tp_op_overview"] }).error?.issues[0]?.message).toMatch(/phone shot/);
+    expect(ShowcaseInScene.safeParse({ motion: "scroll", shots: ["tp_op_overview"] }).error?.issues[0]?.message).toMatch(/long page/);
+  });
+
   it("lists only screens that exist as files under remotion/public/showcase", async () => {
     const { existsSync } = await import("node:fs");
     const { fileURLToPath } = await import("node:url");

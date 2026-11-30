@@ -1,4 +1,4 @@
-import { SHOWCASE_SHOTS, type ShowcaseInScene, type ShowcaseShotId } from "@studio/schema";
+import { SHOWCASE_PROJECTS, SHOWCASE_SHOTS, isScreenKind, type ShowcaseInScene, type ShowcaseShotId } from "@studio/schema";
 import { createContext, useContext, type CSSProperties, type ReactNode } from "react";
 import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame } from "remotion";
 import { isPortrait, useView, type View } from "../scene/view";
@@ -6,7 +6,8 @@ import { hash01 } from "../theme";
 
 /*
  * Showcase bursts (self-branding videos, packages/schema/src/showcase.ts):
- * real screens of Kagu's work in a phone or a browser, cut and moved on the
+ * real screens of Kagu's work in a phone or a window (a browser, or a desktop
+ * app such as the Touch Padel operator), cut and moved on the
  * beat. A burst replaces the stage for its scene. Everything is driven by the
  * frame, so a render and the editor's live player draw the same thing.
  *
@@ -22,6 +23,14 @@ function useShotUrl(): (id: ShowcaseShotId) => string {
     const file = SHOWCASE_SHOTS[id].file;
     return base ? `${base.replace(/\/$/, "")}/${file}` : staticFile(`showcase/${file}`);
   };
+}
+
+/** What a window's address bar reads: the site's address, or the desktop app's name. */
+const SITE: Record<string, string> = { touch_padel: "touch-padel.com" };
+function windowLabel(id: ShowcaseShotId): string {
+  const s = SHOWCASE_SHOTS[id];
+  if (s.kind === "desktop") return `${SHOWCASE_PROJECTS[s.project].name} Operator`;
+  return SITE[s.project] ?? "";
 }
 
 const GLOW: Record<string, string> = { touch_padel: "#1f3a8a" };
@@ -87,7 +96,7 @@ function Device({ id, view, size = 1, style }: { id: ShowcaseShotId; view: View;
   const w = (portrait ? view.width * 0.88 : view.width * 0.72) * size;
   const h = w * 0.62;
   const cy = portrait ? view.height * 0.47 : view.height / 2;
-  return <Browser src={url} width={w} height={h} style={{ left: view.width / 2 - w / 2, top: cy - h / 2, ...style }} />;
+  return <Browser src={url} url={windowLabel(id)} width={w} height={h} style={{ left: view.width / 2 - w / 2, top: cy - h / 2, ...style }} />;
 }
 
 // ---------------------------------------------------------------- the stage behind every burst
@@ -273,14 +282,14 @@ function Scroll({ shots, frame, frames, view }: MotionProps) {
   return (
     <div style={{ position: "absolute", inset: 0, perspective: 2000 }}>
       <div style={{ position: "absolute", inset: 0, transform: `rotateX(${(1 - enter) * 25}deg) scale(${0.9 + 0.1 * enter})` }}>
-        <Browser src={url} width={w} height={h} offset={travel * p} blur={v} style={{ left: view.width / 2 - w / 2, top: (portrait ? view.height * 0.47 : view.height / 2) - h / 2 }} />
+        <Browser src={url} url={windowLabel(id)} width={w} height={h} offset={travel * p} blur={v} style={{ left: view.width / 2 - w / 2, top: (portrait ? view.height * 0.47 : view.height / 2) - h / 2 }} />
       </div>
     </div>
   );
 }
 
 function BrowserFly({ shots, frame, frames, view }: MotionProps) {
-  const web = shots.filter((s) => SHOWCASE_SHOTS[s].kind === "web");
+  const web = shots.filter((s) => isScreenKind(SHOWCASE_SHOTS[s].kind));
   const list = web.length ? web : shots;
   const enter = easeOutExpo(clamp01(frame / 14));
   const i = slot(frame, frames, list.length);
@@ -297,8 +306,8 @@ function BrowserFly({ shots, frame, frames, view }: MotionProps) {
 function Split({ shots, frame, frames, view }: MotionProps) {
   const url = useShotUrl();
   const phones = shots.filter((s) => SHOWCASE_SHOTS[s].kind === "phone");
-  const webs = shots.filter((s) => SHOWCASE_SHOTS[s].kind === "web" && !("long" in SHOWCASE_SHOTS[s]));
-  const webList = webs.length ? webs : shots.filter((s) => SHOWCASE_SHOTS[s].kind === "web");
+  const webs = shots.filter((s) => isScreenKind(SHOWCASE_SHOTS[s].kind) && !("long" in SHOWCASE_SHOTS[s]));
+  const webList = webs.length ? webs : shots.filter((s) => isScreenKind(SHOWCASE_SHOTS[s].kind));
   const portrait = isPortrait(view);
   const enter = easeOutBack(clamp01(frame / 12));
   const pi = slot(frame, frames, Math.max(1, phones.length));
@@ -312,7 +321,7 @@ function Split({ shots, frame, frames, view }: MotionProps) {
   const pTop = portrait ? view.height * 0.33 : view.height / 2 - ph / 2;
   return (
     <>
-      {webList[wi] && <Browser src={url(webList[wi]!)} width={bw} height={bh} style={{ left: bLeft, top: bTop, transform: `translateX(${(1 - enter) * -view.width * 0.6}px) rotateY(8deg)` }} />}
+      {webList[wi] && <Browser src={url(webList[wi]!)} url={windowLabel(webList[wi]!)} width={bw} height={bh} style={{ left: bLeft, top: bTop, transform: `translateX(${(1 - enter) * -view.width * 0.6}px) rotateY(8deg)` }} />}
       {phones[pi] && <Phone src={url(phones[pi]!)} height={ph} style={{ left: pLeft, top: pTop, transform: `translateX(${(1 - enter) * view.width * 0.6}px) rotate(${(1 - enter) * 10 + 4}deg)` }} />}
     </>
   );

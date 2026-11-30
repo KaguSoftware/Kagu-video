@@ -1,19 +1,21 @@
 {
   "version": 1,
   "lines": [
-    { "id": "L1.1", "text": "What are you looking for?", "energy": 4, "delivery": "cheeky", "speaker": "kagu" },
-    { "id": "L1.2", "text": "A simple booking system. For my padel club.", "energy": 3, "delivery": "plain", "speaker": "client" },
-    { "id": "L1.3", "text": "Simple? Watch this.", "energy": 4, "delivery": "grinning", "speaker": "kagu" },
-    { "id": "L2.1", "text": "Book a court.", "energy": 5, "delivery": "fast, punchy", "speaker": "kagu" },
-    { "id": "L2.2", "text": "Pick a time.", "energy": 5, "delivery": "fast, punchy", "speaker": "kagu" },
-    { "id": "L2.3", "text": "Every slot, live.", "energy": 4, "delivery": "fast", "speaker": "kagu" },
-    { "id": "L2.4", "text": "Held for you. Booked.", "energy": 5, "delivery": "fast, punchy", "speaker": "kagu" },
-    { "id": "L2.5", "text": "Matches. Coaches. The cafe.", "energy": 4, "delivery": "rapid", "speaker": "kagu" },
-    { "id": "L2.6", "text": "Your club, on every phone.", "energy": 5, "delivery": "big", "speaker": "kagu" },
-    { "id": "L2.7", "text": "Every screen, connected.", "energy": 4, "delivery": "fast", "speaker": "kagu" },
-    { "id": "L2.8", "text": "One system.", "energy": 5, "delivery": "landing it", "speaker": "kagu" },
-    { "id": "L3.1", "text": "That's my club.", "energy": 3, "delivery": "stunned", "speaker": "client" },
-    { "id": "L3.2", "text": "Thanks.", "energy": 2, "delivery": "quiet, grinning", "speaker": "client" },
-    { "id": "L3.3", "text": "Kagu. Software, done right.", "energy": 4, "delivery": "confident", "speaker": "kagu" }
+    {"id": "L1.1", "text": "What are you looking for?", "energy": 4, "delivery": "cheeky", "speaker": "kagu"},
+    {"id": "L1.2", "text": "A simple booking system. For my padel club.", "energy": 3, "delivery": "plain", "speaker": "client"},
+    {"id": "L1.3", "text": "Simple? Watch this.", "energy": 4, "delivery": "grinning", "speaker": "kagu"},
+    {"id": "L2.1", "text": "Book a court.", "energy": 5, "delivery": "fast, punchy", "speaker": "kagu"},
+    {"id": "L2.2", "text": "Pick a time.", "energy": 5, "delivery": "fast, punchy", "speaker": "kagu"},
+    {"id": "L2.3", "text": "Every slot, live.", "energy": 4, "delivery": "fast", "speaker": "kagu"},
+    {"id": "L2.4", "text": "Held for you. Booked.", "energy": 5, "delivery": "fast, punchy", "speaker": "kagu"},
+    {"id": "L2.5", "text": "Matches. Coaches. The cafe.", "energy": 4, "delivery": "rapid", "speaker": "kagu"},
+    {"id": "L2.6", "text": "Your club, on every phone.", "energy": 5, "delivery": "big", "speaker": "kagu"},
+    {"id": "L2.7", "text": "Every screen, connected.", "energy": 4, "delivery": "fast", "speaker": "kagu"},
+    {"id": "L2.8", "text": "Your till. Your floor.", "energy": 4, "delivery": "fast, punchy", "speaker": "kagu"},
+    {"id": "L2.9", "text": "Every dinar, counted.", "energy": 5, "delivery": "fast, punchy", "speaker": "kagu"},
+    {"id": "L2.10", "text": "One system.", "energy": 5, "delivery": "landing it", "speaker": "kagu"},
+    {"id": "L3.1", "text": "That's my club.", "energy": 3, "delivery": "stunned", "speaker": "client"},
+    {"id": "L3.2", "text": "Thanks.", "energy": 2, "delivery": "quiet, grinning", "speaker": "client"},
+    {"id": "L3.3", "text": "Kagu. Software, done right.", "energy": 4, "delivery": "confident", "speaker": "kagu"}
   ]
 }

@@ -296,7 +296,11 @@ the stage (`chars` and `props` are ignored then; give them `[]`; `bg` and
   `scroll` beat, a `split` to say "one system", and land on the most
   beautiful screen.
 - **The mobile app is the star**: most bursts are phone shots. The website
-  gets one or two beats. Never two bursts in a row with the same motion.
+  gets one or two beats, and so does the operator (`desktop` shots, the staff
+  system: till, floor, desk, reports) when a line is about running the club;
+  `browser`, `zoom_punch`, `flick` and `split` take desktop shots like web
+  ones (`scroll` needs the long web page). Never two bursts in a row with the
+  same motion.
 - Pick shots whose description matches the line ("Pick a time." →
   `tp_app_pick_time`; "Held for you." → `tp_app_hold`). Use every phone shot
   across the montage before repeating one.

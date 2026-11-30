@@ -362,8 +362,11 @@ cafe) or someone like them; the work shown is always the real project.
    you." "Booked." "Your club, on every phone." These lines are the video's
    peak: energy 4 to 5, delivery "fast, punchy". This is the head fake:
    `expected` is one simple tool; `actual` is a whole system (the app, the
-   bookings, the club online). The app carries most of the montage; web
-   screens get a beat or two.
+   bookings, the club online, and the staff side: the till, the floor, the
+   reports). The app carries most of the montage; web screens get a beat or
+   two, and the operator (the staff system, `desktop` shots) one to three:
+   "Your till." "Every table, live." "Every dinar, counted." Its numbers are
+   test data, so never say a figure from those screens.
 5. **The close**: the client reacts in a few words ("Thanks."), and Kagu
    signs off with the brand line or the address. The last line lands the
    loop; no rehook after it.

@@ -9,17 +9,21 @@ import { z } from "zod";
  *
  * Adding a project: drop its screens into remotion/public/showcase/<project>/
  * and list them here. Never add a screen that shows real customer data or
- * anything confidential (the Touch Padel operator app stays out for that
- * reason).
+ * anything confidential. The Touch Padel operator screens (`tp_op_*`) are the
+ * real staff app running against a local test database filled with FAKE
+ * guests, staff and numbers, never the club's own data.
  */
 
-export type ShotKind = "phone" | "web";
+/** phone: the guest app; web: the public site in a browser; desktop: a staff app in its own window. */
+export type ShotKind = "phone" | "web" | "desktop";
 type Shot = { project: string; kind: ShotKind; file: string; description: string; /** a page taller than the frame, for the scroll motion */ long?: boolean };
+/** Shots drawn in a window (a browser or a desktop app), not a phone. */
+export const isScreenKind = (kind: ShotKind) => kind !== "phone";
 
 export const SHOWCASE_PROJECTS = {
   touch_padel: {
     name: "Touch Padel",
-    description: "A padel club with a cafe in Iraq. Kagu built the guest booking app (iPhone and Android, English and Arabic), the public website with QR cafe ordering, and the staff system.",
+    description: "A padel club with a cafe in Iraq. Kagu built the guest booking app (iPhone and Android, English and Arabic), the public website with QR cafe ordering, and the operator: the staff system on the club's Windows computers (cafe till, court desk, floor plan, stock, staff, reports and analytics).",
   },
 } as const satisfies Record<string, { name: string; description: string }>;
 export type ShowcaseProjectId = keyof typeof SHOWCASE_PROJECTS;
@@ -38,6 +42,21 @@ export const SHOWCASE_SHOTS = {
   tp_web_coaches: { project: "touch_padel", kind: "web", file: "touch-padel/web-coaches.jpg", description: "Website: a player with a racket, 'Your first touch? Start here', lessons with the coaches." },
   tp_web_play: { project: "touch_padel", kind: "web", file: "touch-padel/web-play.jpg", description: "Website: giant 'Play smash win' in white and lime over black, two players shaking hands." },
   tp_web_page: { project: "touch_padel", kind: "web", file: "touch-padel/web-page.jpg", description: "The whole website home page top to bottom (for the scroll motion).", long: true },
+  // The operator, the staff system (fake test data, see above). Blue rail on the left, light pages.
+  tp_op_overview: { project: "touch_padel", kind: "desktop", file: "touch-padel/op-overview.jpg", description: "Operator overview: 'Needs you' (a table calling a waiter), then a live 3D model of the whole club, courts in play and tables occupied." },
+  tp_op_floor: { project: "touch_padel", kind: "desktop", file: "touch-padel/op-floor.jpg", description: "Cafe floor plan in 3D: kitchen, bar, tables lit green with open tabs and minutes, one 'Paying', a red bell on a table, 'Wants the bill' in the side panel." },
+  tp_op_till: { project: "touch_padel", kind: "desktop", file: "touch-padel/op-till.jpg", description: "The cafe till: menu categories and item buttons, Table T1's lines and total, Bill, Split bill, Discount, big Cash and Card buttons." },
+  tp_op_open_tabs: { project: "touch_padel", kind: "desktop", file: "touch-padel/op-open-tabs.jpg", description: "Open tabs: a waiter call 'Table T4, wants the bill', then every open table with how long it has been open and its total." },
+  tp_op_today: { project: "touch_padel", kind: "desktop", file: "touch-padel/op-today.jpg", description: "Court desk, Today: 4 courts all 'On court' with minutes left, who is playing and who is next, arrivals, 'Every finished game is paid'." },
+  tp_op_calendar: { project: "touch_padel", kind: "desktop", file: "touch-padel/op-calendar.jpg", description: "Desk calendar: Court 1 to 4 side by side, the evening's bookings as blocks (green 'Arrived', blue 'Confirmed'), a red now line." },
+  tp_op_money_in: { project: "touch_padel", kind: "desktop", file: "touch-padel/op-money-in.jpg", description: "Money in report: the month's revenue split into padel and cafe, cash and card, discounts, voids and refunds, then a table day by day." },
+  tp_op_court_sales: { project: "touch_padel", kind: "desktop", file: "touch-padel/op-court-sales.jpg", description: "Court sales: bookings kept, hours booked, occupancy, court revenue, cancellations, no-shows, then each court's bookings and earnings." },
+  tp_op_cafe_sales: { project: "touch_padel", kind: "desktop", file: "touch-padel/op-cafe-sales.jpg", description: "Cafe sales: cafe revenue, orders, average order, items sold, then the best sellers (pizza, burger, pasta) by revenue." },
+  tp_op_analytics: { project: "touch_padel", kind: "desktop", file: "touch-padel/op-analytics.jpg", description: "Analytics summary: bookings with a trend line, occupancy ring, padel revenue, cancellations, and a donut of where the money came from." },
+  tp_op_busy_times: { project: "touch_padel", kind: "desktop", file: "touch-padel/op-busy-times.jpg", description: "Busy times: a heatmap of court occupancy by weekday and hour in shades of blue, and the fullest hour written underneath." },
+  tp_op_stock: { project: "touch_padel", kind: "desktop", file: "touch-padel/op-stock.jpg", description: "Stock, what we have: stock value, 'Needs attention' (below par, expiring soon), every ingredient with on hand, par and status." },
+  tp_op_staff: { project: "touch_padel", kind: "desktop", file: "touch-padel/op-staff.jpg", description: "Staff: everyone who can sign in, their role (owner, manager, cashier, court desk, kitchen), what each can open, PIN and access." },
+  tp_op_court_rates: { project: "touch_padel", kind: "desktop", file: "touch-padel/op-court-rates.jpg", description: "Court settings: the four courts (indoor, outdoor) open for booking, and the rate card: peak and late prices for 60, 90 and 120 minutes." },
 } as const satisfies Record<string, Shot & { project: ShowcaseProjectId }>;
 export type ShowcaseShotId = keyof typeof SHOWCASE_SHOTS;
 
@@ -57,8 +76,8 @@ export const SHOWCASE_MOTIONS = {
   fan: { description: "Three to five phones fan out side by side like a hand of cards, then the middle one zooms to fill the frame.", needs: "phone" },
   zoom_punch: { description: "Punches into one screen in two hard zoom steps with a shake. Lands a detail (a button, a price, a slot).", needs: "any" },
   scroll: { description: "A browser window scrolls fast down a long page, with motion blur. Needs a long web shot.", needs: "web" },
-  browser: { description: "A browser window flies in with a 3D tilt and settles while its page swaps. The website beat.", needs: "web" },
-  split: { description: "A phone and a browser side by side, both changing screens: 'app and site, one system'.", needs: "both" },
+  browser: { description: "A window (the website, or the operator on a desktop shot) flies in with a 3D tilt and settles while its page swaps. The website or staff-system beat.", needs: "web" },
+  split: { description: "A phone and a window side by side, both changing screens: 'app and site (or staff system), one system'.", needs: "both" },
 } as const satisfies Record<string, { description: string; needs: "phone" | "web" | "any" | "both" }>;
 export type ShowcaseMotionId = keyof typeof SHOWCASE_MOTIONS;
 export const ShowcaseMotion = z.enum(Object.keys(SHOWCASE_MOTIONS) as [ShowcaseMotionId, ...ShowcaseMotionId[]], {
@@ -74,11 +93,13 @@ export const ShowcaseInScene = z
     kicker: z.string().trim().min(1).max(24).optional(),
   })
   .superRefine((s, ctx) => {
-    const kinds = new Set(s.shots.map((id) => SHOWCASE_SHOTS[id].kind));
+    const kinds: ShotKind[] = s.shots.map((id) => SHOWCASE_SHOTS[id].kind);
+    const phone = kinds.includes("phone");
+    const screen = kinds.some(isScreenKind);
     const needs = SHOWCASE_MOTIONS[s.motion].needs;
-    if (needs === "phone" && !kinds.has("phone")) ctx.addIssue({ code: "custom", path: ["shots"], message: `"${s.motion}" shows phones: give it at least one phone shot` });
-    if (needs === "web" && !kinds.has("web")) ctx.addIssue({ code: "custom", path: ["shots"], message: `"${s.motion}" shows a browser: give it at least one web shot` });
-    if (needs === "both" && !(kinds.has("phone") && kinds.has("web"))) ctx.addIssue({ code: "custom", path: ["shots"], message: `"split" shows a phone and a browser: give it one of each` });
+    if (needs === "phone" && !phone) ctx.addIssue({ code: "custom", path: ["shots"], message: `"${s.motion}" shows phones: give it at least one phone shot` });
+    if (needs === "web" && !screen) ctx.addIssue({ code: "custom", path: ["shots"], message: `"${s.motion}" shows a window: give it at least one web or desktop shot` });
+    if (needs === "both" && !(phone && screen)) ctx.addIssue({ code: "custom", path: ["shots"], message: `"split" shows a phone and a window: give it one of each` });
     if (s.motion === "scroll" && !s.shots.some((id) => (SHOWCASE_SHOTS[id] as Shot).long)) ctx.addIssue({ code: "custom", path: ["shots"], message: `"scroll" needs a long page shot (${Object.entries(SHOWCASE_SHOTS).filter(([, v]) => (v as Shot).long).map(([k]) => k).join(", ")})` });
   });
 export type ShowcaseInScene = z.infer<typeof ShowcaseInScene>;
