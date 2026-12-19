@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ensureKagu } from "./storyboard";
+import { ensureKagu, finishAd } from "./storyboard";
 import { briefForClaude } from "./story";
 import { readFx, setLineFx } from "./voice-run";
 
@@ -25,6 +25,15 @@ describe("self-branding", () => {
     ensureKagu(again);
     expect(again.cast[0]!.name).toBe("Kagu");
     expect(JSON.parse(again.cast[0]!.look)).toEqual({ color: "#ffffff", style: "kagu" });
+  });
+
+  it("ends every ad on the address, and shows only the speaker in a close-up", () => {
+    const shot = (o: object) => ({ lineIds: ["L1.1"], flags: [], problems: [], shot: { lineIds: ["L1.1"], camera: "static", caption: "word_pop", chars: [{ id: "client" }, { id: "kagu" }], ...o } });
+    const slots = [shot({ camera: "zoom_face" }), shot({ showcase: { motion: "slam" }, caption: "punch" }), shot({})] as unknown as Parameters<typeof finishAd>[0];
+    finishAd(slots, () => true);
+    expect(slots[0]!.shot!.chars.map((c) => c.id)).toEqual(["kagu"]);
+    expect(slots[1]!.shot!.caption).toBe("karaoke");
+    expect(slots[2]!.shot!.overlays).toMatchObject([{ style: "title_card", text: "kagusoftware.com", at: "L1.1:0" }]);
   });
 
   it("tells the writer who Kagu is and what work it can show, only for self-branding briefs", () => {

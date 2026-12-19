@@ -52,6 +52,16 @@ TURBO_PRESETS: dict[int, dict[str, float]] = {
 # Kokoro stock voices: speed is the only knob, so energy reads a little slower or faster.
 KOKORO_SPEED: dict[int, float] = {1: 0.90, 2: 0.95, 3: 1.00, 4: 1.05, 5: 1.10}
 
+# The ad read (self-branding videos): how the lines are said when a request carries read="ad".
+# Faster than normal speech and steady (docs/ADS.md). Chatterbox's story presets do the opposite:
+# cfg 0.3 slows a line down, and exaggeration 0.7 on a three-word line moved the pitch from 109 to
+# 257 Hz, so one speaker sounded like several people.
+AD_READ: dict[str, dict[int, dict[str, float]]] = {
+    "kokoro": {1: {"speed": 1.08}, 2: {"speed": 1.12}, 3: {"speed": 1.17}, 4: {"speed": 1.22}, 5: {"speed": 1.25}},
+    "original": {e: {"exaggeration": x, "cfg_weight": 0.5} for e, x in {1: 0.40, 2: 0.45, 3: 0.50, 4: 0.55, 5: 0.60}.items()},
+    "turbo": {},  # its energy table already only nudges the temperature
+}
+
 # Audio kept around a line after trimming Chatterbox's silence (seconds).
 TRIM_LEAD = 0.06
 TRIM_TAIL = 0.12

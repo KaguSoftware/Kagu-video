@@ -12,7 +12,7 @@
  * The pick changes nothing on disk until the voice runs again; takes are cached by voice, so going
  * back to an earlier voice is free. Cloning a recording stays a terminal job (pnpm voice --reference).
  */
-import { REPO_DIR, projectPaths, readVoice, readVoiceChoiceFile, writeVoiceChoice } from "@studio/project";
+import { REPO_DIR, projectPaths, readOf, readVoice, readVoiceChoiceFile, writeVoiceChoice } from "@studio/project";
 import { BUILTIN_VOICE, STOCK_VOICES, ScriptFile, Speaker, VoiceId, voiceFor, voiceIdOf } from "@studio/schema";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { existsSync, readFileSync } from "node:fs";
@@ -101,7 +101,7 @@ async function preview(id: string, voice: VoiceId, speaker: Speaker | undefined)
   const res = await fetch(`${base}/line`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ outDir, id: "preview", text, energy: 3, reference: voice, maxAttempts: 1 }),
+    body: JSON.stringify({ outDir, id: "preview", text, energy: 3, reference: voice, read: readOf(id), maxAttempts: 1 }),
     signal: AbortSignal.timeout(5 * 60_000),
   });
   if (!res.ok) throw new VoicesError(502, `the voice service could not read the preview: ${(await res.text()).slice(0, 300)}`);

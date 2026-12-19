@@ -13,6 +13,7 @@ Request (JSON):
      "lines": [{"id": "L1.1", "key": "aaa4...", "fx": [{"preset": "robot", "word": 3}]}],
      "engine": {"name", "revision", "device"},   recorded in voice.json as they are
      "reference": {"file", "sha256"},            the voice the takes were made with
+     "read": "ad",                               optional: the ad read's pauses (READS)
      "narration": ".../narration.wav", "voice": ".../voice.json"}   where to write
 
 Line starts land on a video frame (FRAME_RATE): each line's offset is rounded
@@ -52,6 +53,13 @@ PAUSE_BY_ENDING = {"…": 0.50, "?": 0.34, "!": 0.32, ".": 0.28}
 PAUSE_CONTINUES = 0.05  # line ends on a comma, dash or nothing: the sentence goes on
 PAUSE_BEFORE_REVEAL = 0.15  # extra beat before an energy-5 line inside a loop
 
+# The ad read (self-branding videos, docs/ADS.md): the same rules with the air taken out. The voice
+# starts at once, people answer each other straight away, and only the key line gets a beat before it.
+READS = {
+    "story": {"leadIn": LEAD_IN, "tail": TAIL, "loopBoundary": PAUSE_LOOP_BOUNDARY, "byEnding": PAUSE_BY_ENDING, "continues": PAUSE_CONTINUES, "beforeReveal": PAUSE_BEFORE_REVEAL},
+    "ad": {"leadIn": 0.06, "tail": 1.00, "loopBoundary": 0.12, "byEnding": {"…": 0.20, "?": 0.08, "!": 0.06, ".": 0.06}, "continues": 0.0, "beforeReveal": 0.12},
+}
+
 
 def fade_edges(w: np.ndarray, sr: int, ms: float = 8.0) -> np.ndarray:
     """Raised-cosine fade at both ends of a take: a take cut mid-breath ends on a step, which is a click."""
@@ -69,13 +77,14 @@ def loop_of(line_id: str) -> str:
     return line_id.split(".")[0]
 
 
-def pause_after(prev: dict, nxt: dict) -> float:
+def pause_after(prev: dict, nxt: dict, read: str = "story") -> float:
+    rules = READS[read]
     if loop_of(prev["id"]) != loop_of(nxt["id"]):
-        return PAUSE_LOOP_BOUNDARY
+        return rules["loopBoundary"]
     end = prev["text"].rstrip().rstrip("\"'”’)")[-1:]
-    pause = PAUSE_BY_ENDING.get(end, PAUSE_CONTINUES)
+    pause = rules["byEnding"].get(end, rules["continues"])
     if nxt.get("energy") == 5:
-        pause += PAUSE_BEFORE_REVEAL
+        pause += rules["beforeReveal"]
     return pause
 
 
@@ -86,7 +95,7 @@ def _write_atomic(path: Path, write) -> None:
     tmp.replace(path)
 
 
-def assemble(out_dir: Path, order: list[dict], *, engine: dict, reference: dict, aligner: dict, narration: Path, voice_path: Path, curve_path: Path | None = None, frame_rate: int = FRAME_RATE) -> dict:
+def assemble(out_dir: Path, order: list[dict], *, engine: dict, reference: dict, aligner: dict, narration: Path, voice_path: Path, curve_path: Path | None = None, frame_rate: int = FRAME_RATE, read: str = "story") -> dict:
     """order: [{id, key, fx?}] in narration order. Writes the mastered track and voice.json; returns voice.json."""
     sr = config.MASTER_SR
     lines_dir = out_dir / "lines"
@@ -109,14 +118,15 @@ def assemble(out_dir: Path, order: list[dict], *, engine: dict, reference: dict,
 
     step = sr // frame_rate
     offsets: list[int] = []
-    cursor = round(LEAD_IN * sr)
+    rules = READS[read]
+    cursor = round(rules["leadIn"] * sr)
     for i, (m, n) in enumerate(zip(metas, lengths)):
         cursor = round(cursor / step) * step  # to the nearest frame
         offsets.append(cursor)
         cursor += n
         if i + 1 < len(metas):
-            cursor += round(pause_after(m, metas[i + 1]) * sr)
-    total = cursor + round(TAIL * sr)
+            cursor += round(pause_after(m, metas[i + 1], read) * sr)
+    total = cursor + round(rules["tail"] * sr)
     raw = np.zeros(total, dtype=np.float32)
     for off, w in zip(offsets, voiced):
         part = w[: total - off]
@@ -144,8 +154,7 @@ def assemble(out_dir: Path, order: list[dict], *, engine: dict, reference: dict,
         "engine": engine,
         "reference": reference,
         "aligner": aligner,
-        "pauses": {"leadIn": LEAD_IN, "tail": TAIL, "loopBoundary": PAUSE_LOOP_BOUNDARY, "byEnding": PAUSE_BY_ENDING,
-                   "continues": PAUSE_CONTINUES, "beforeReveal": PAUSE_BEFORE_REVEAL, "frameRate": frame_rate},
+        "pauses": {**rules, "frameRate": frame_rate, **({"read": read} if read != "story" else {})},
         "track": {"file": "narration.wav", "sampleRate": sr, "duration": round(total / sr, 5), "loudness": loud.to_json()},
         "lines": lines,
     }
@@ -164,7 +173,7 @@ def main() -> None:
     lines_dir = out / "lines"
     before = {p.name for p in lines_dir.glob("*.fx-*.wav")}
     voice = assemble(out, req["lines"], engine=req["engine"], reference=ref, aligner=req.get("aligner") or ALIGNER,
-                     narration=Path(req["narration"]), voice_path=Path(req["voice"]), curve_path=curve)
+                     narration=Path(req["narration"]), voice_path=Path(req["voice"]), curve_path=curve, read=req.get("read") or "story")
     made = sorted({p.name for p in lines_dir.glob("*.fx-*.wav")} - before)
     print(json.dumps({"ok": True, "seconds": round(time.time() - t0, 2), "duration": voice["track"]["duration"], "lufs": voice["track"]["loudness"]["integratedLufs"], "fxMade": made}))
 

@@ -43,6 +43,18 @@ def test_gate_accepts_exact_and_misspelled_names_rejects_dropped_words():
     assert wer > 0.2 and any("OIL" in e for e in edits)
 
 
+def test_the_brand_name_is_heard_right_however_it_is_spelled():
+    assert spoken_check("AT KAGU SOFTWARE DOT COM", "AT CAGO SOFTWARE DOT CALM") == (0, [])
+    assert spoken_check("STAY CALM", "STAY CALM")[0] == 0
+    assert spoken_check("KAGU HERE", "I'LL GO HERE")[0] > 0
+
+
+def test_the_ad_read_takes_the_air_out():
+    a, b, c = {"id": "L1.1", "text": "Kagu here."}, {"id": "L1.2", "text": "Hi.", "energy": 3}, {"id": "L2.1", "text": "Now.", "energy": 3}
+    assert pause_after(a, b, "ad") < pause_after(a, b) / 3
+    assert pause_after(b, c, "ad") < pause_after(b, c) / 3
+
+
 def test_trim_keeps_speech_and_a_short_pad():
     sr = 24000
     x = np.zeros(sr * 3, dtype=np.float32)

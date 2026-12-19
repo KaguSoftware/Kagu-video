@@ -19,6 +19,7 @@ export const MUSIC_MOODS = {
   hopeful: "a way out, a small win",
   triumphant: "victory, the truth comes out, the hero wins",
   playful: "comedy, mischief, light trouble",
+  upbeat: "an ad: a steady modern beat, confident and quick (self-branding videos only)",
   none: "no music: voice, ambience and effects only",
 } as const;
 export type MusicMood = keyof typeof MUSIC_MOODS;

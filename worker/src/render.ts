@@ -25,6 +25,7 @@ import { fileHash, hasFastStart, probe, runChild, ChildError } from "./media";
 import { MixError, runMixAsync } from "./mix";
 import type { JobProgress } from "./queue";
 import { buildChapters, buildCues, buildSrt, chaptersText, headFakeMoments, pickThumbnails, thumbnailFrame, thumbnailPick } from "./sidecars";
+import { readBrief } from "./story";
 import { loadStory, readStoryboard } from "./storyboard";
 
 export class RenderError extends Error {
@@ -91,7 +92,7 @@ const tsx = (args: string[]): [string, string[]] => {
   return [node, [...entry, ...args]];
 };
 
-async function remotionRender(id: string, profile: "preview" | "final", out: string, o: { signal: AbortSignal; progress: (stage: "bundle" | "render" | "stills", fraction: number, detail?: string) => void; stills?: { frames: number[]; dir: string }; concurrency?: number; noVideo?: boolean }): Promise<Done> {
+async function remotionRender(id: string, profile: "preview" | "final" | "reel", out: string, o: { signal: AbortSignal; progress: (stage: "bundle" | "render" | "stills", fraction: number, detail?: string) => void; stills?: { frames: number[]; dir: string }; concurrency?: number; noVideo?: boolean }): Promise<Done> {
   const args = ["scripts/render-project.ts", id, "--profile", profile, "--out", out, "--json", ...(o.concurrency ? ["--concurrency", String(o.concurrency)] : []), ...(o.stills ? ["--stills", o.stills.frames.join(","), "--stills-dir", o.stills.dir] : []), ...(o.noVideo ? ["--no-video"] : [])];
   let done: Done | undefined;
   let failure: string | undefined;
@@ -202,8 +203,18 @@ export function requireVoiced(id: string) {
 
 export type RunOpts = { signal: AbortSignal; report: (p: JobProgress) => void; concurrency?: number };
 
+const isReel = (id: string) => {
+  try {
+    return readBrief(id).format === "reel";
+  } catch {
+    return false; // a bare sample has no brief
+  }
+};
+
 export async function renderPreview(id: string, o: RunOpts): Promise<RenderRecord> {
-  const profile = EXPORT_PROFILES.preview;
+  // a Reel is watched upright, so its preview is drawn upright too, at the Reel's own quality: the export then reuses every segment
+  const kind = isReel(id) ? "reel" : "preview";
+  const profile = EXPORT_PROFILES[kind];
   requireVoiced(id);
   const paths = renderPaths(id);
   mkdirSync(paths.dir, { recursive: true });
@@ -215,10 +226,10 @@ export async function renderPreview(id: string, o: RunOpts): Promise<RenderRecor
   let segments: ReturnType<typeof segmentsOf> | undefined;
   let done: Done;
   if (segmented()) {
-    const r = await segmentRender(id, "preview", tmp, { signal: o.signal, concurrency: o.concurrency, progress: (stage, f, d) => (stage === "plan" || stage === "bundle" ? bundle(stage === "plan" ? 0 : f, d) : stage === "render" ? draw(f * 0.95, d) : draw(0.95 + 0.05 * f, d)) });
+    const r = await segmentRender(id, kind, tmp, { signal: o.signal, concurrency: o.concurrency, progress: (stage, f, d) => (stage === "plan" || stage === "bundle" ? bundle(stage === "plan" ? 0 : f, d) : stage === "render" ? draw(f * 0.95, d) : draw(0.95 + 0.05 * f, d)) });
     done = r.done;
     segments = segmentsOf(r.seg);
-  } else done = await remotionRender(id, "preview", tmp, { signal: o.signal, concurrency: o.concurrency, progress: (stage, f, d) => (stage === "bundle" ? bundle(f) : draw(f, d)) });
+  } else done = await remotionRender(id, kind, tmp, { signal: o.signal, concurrency: o.concurrency, progress: (stage, f, d) => (stage === "bundle" ? bundle(f) : draw(f, d)) });
   renameSync(tmp, paths.previewMp4);
   const media = await probe(paths.previewMp4);
   const record = RenderRecord.parse({

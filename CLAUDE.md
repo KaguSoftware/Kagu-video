@@ -16,6 +16,7 @@ for scale or multi-tenancy.
   impossible, say so and propose an alternative. Don't silently change it.
 - Build **phase by phase** (plan section 11). Stop at each phase gate and wait
   for Majed's verdict before starting the next phase.
+- `docs/ADS.md` is how self-branding videos look and sound (voices, pace, script, music), with the research behind it.
 - There is no `legacy/` here. Comments that mention `legacy/...` point at the
   v1 code in the `youtube-Majed` repo, for history only; nothing here reads it.
   The v1 sound effects the library uses are committed in `assets/bundled/sfx/`.

@@ -61,6 +61,17 @@ moments; don't split one problem into several.
 `verdict`: two or three sentences on the whole script's retention: where it
 is strongest, where it sags, the one thing to fix first.
 
+## Ads (brief `group: "brand"`)
+
+A self-branding video is an ad: a quick, natural dialogue between Kagu (the
+studio) and a client, not a story. The retention loop is not your rubric here.
+Score `surprise` on how much more the client gets than they asked for, and
+`rehook` on how well each line pulls into the next; ignore plants. The moments
+to fix are lines nobody would say out loud, fragments, feature lists with no
+benefit, and anything a viewer needs to hear twice. Your rewrites are whole
+spoken sentences of 5 to 14 words. Never turn a sentence into fragments, and
+keep "Kagu" in the opening and "kagu software dot com" in the last line.
+
 ## This run
 
 $ARGUMENTS

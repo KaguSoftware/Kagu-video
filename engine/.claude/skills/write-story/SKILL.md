@@ -334,6 +334,22 @@ No attributions ("he says"): the voices are different, the viewer hears who
 speaks. Alternate in short exchanges; nobody talks for more than two lines in
 a row except Kagu during the montage. Never use `narrator`.
 
+**How it should sound.** A friend who is good at this, showing one person
+something they're proud of. Not an announcer, not a trailer.
+
+- **Whole spoken sentences, 5 to 14 words.** The voice reads each line on its
+  own: a line of one to three words comes out stiff and in a different voice.
+  At most two lines in the whole video may be under 4 words (a "Watch this.").
+- **Fast and flowing.** It is read at the brief's `wpm` with almost no pauses,
+  so write sentences that run into each other: "Players open the app and pick a
+  court," then "and the slot is theirs." Use contractions.
+- **Steady energy.** Kagu sits at 3 to 4 from start to end, with a single 5 on
+  the line where the whole system lands. The client is 3. Never a run of 5s.
+- **Delivery** is how you'd say it to a friend: "quick, smiling", "proud",
+  "dry", "curious". Never "punchy", "epic" or "big".
+- **Say the benefit, not the feature list.** "Your phone stops ringing" beats
+  "online bookings".
+
 **What Kagu is** (the brief's `kagu` block is the source; never invent beyond
 it): Kagu Software, Istanbul. "Software, done right." Websites, apps,
 platforms, hosting and AI, built properly and looked after. Say the address as
@@ -349,32 +365,51 @@ those screens and nothing else: no invented numbers, clients, awards or
 prices. The client may be the real client (Touch Padel, a padel club with a
 cafe) or someone like them; the work shown is always the real project.
 
+**It is an ad, not a story.** Plants, head fakes and rehooks don't apply: the
+schema still has the fields, so fill the loop map's simply and leave `plants`
+and `payoffs` empty on the lines. Never bend a line to set up a twist. If a line
+would sound odd said out loud to a friend, it is wrong.
+
+This is the standard. Match how it flows, write your own words:
+
+> **Kagu:** Kagu here. What are you looking for?
+> **Client:** Honestly? Something simple. My club's phone never stops ringing.
+> **Kagu:** Okay, watch this.
+> **Kagu:** Your players open the app and pick a court.
+> **Kagu:** They choose a time, and the slot is held for them.
+> **Kagu:** They can join a match, find a coach, even check the cafe menu.
+> **Kagu:** And you see it all on one screen: the courts, the tables and the till.
+> **Kagu:** That's your whole club, in one system.
+> **Client:** I asked for simple, and I got everything. Thank you!
+> **Kagu:** Anytime. Tell us what you need, at kagu software dot com.
+
 **Project showcase** (the ad, usually a Reel). The shape:
 
-1. **Hook, Kagu, first line**: a direct question or a cheeky line under 8
-   words. "What are you looking for?"
+1. **Hook, Kagu, first line**: a direct question or a cheeky line of 10 words
+   or fewer, with the name in it or in the next Kagu line, because "Kagu" must
+   be heard within the first 5 seconds (16 words). "Kagu here. What are you
+   looking for?"
 2. **The need, client**: concrete, with stakes. "A booking system for my
    padel club. The phone rings all day."
 3. **The promise and the question**: Kagu makes a claim the viewer doubts
    ("Give me ten seconds."); the open question is what they'll get.
-4. **The montage, Kagu**: a run of very short lines, 1 to 5 words each, every
-   line one screen of the real work: "Pick a court." "Pick a time." "Held for
-   you." "Booked." "Your club, on every phone." These lines are the video's
-   peak: energy 4 to 5, delivery "fast, punchy". This is the head fake:
-   `expected` is one simple tool; `actual` is a whole system (the app, the
-   bookings, the club online, and the staff side: the till, the floor, the
-   reports). The app carries most of the montage; web screens get a beat or
-   two, and the operator (the staff system, `desktop` shots) one to three:
-   "Your till." "Every table, live." "Every dinar, counted." Its numbers are
-   test data, so never say a figure from those screens.
-5. **The close**: the client reacts in a few words ("Thanks."), and Kagu
-   signs off with the brand line or the address. The last line lands the
-   loop; no rehook after it.
+4. **The montage, Kagu**: four to six flowing sentences, every line one or
+   two screens of the real work: "Your players open the app and pick a court."
+   "They choose a time, and it's held for them." "And you run the whole club
+   from one screen." They build from
+   one simple tool to a whole system (the app, the bookings, the club online,
+   and the staff side: the till, the floor, the reports), and the last one says
+   so (tag it `headfake`). The app carries most of the montage; web screens get a beat or
+   two, and the operator (the staff system, `desktop` shots) one or two:
+   "The till, the tables and the courts, all live." Its numbers are test data,
+   so never say a figure from those screens.
+5. **The close**: the client reacts in one natural sentence, and Kagu tells the
+   viewer what to do next, with the address: "Tell us what you need, at kagu
+   software dot com." The last line lands the loop; no rehook after it.
 
 Map it to loops like any Reel: L1 hook and need (stakes, question), L2 the
-montage (turns on every line, the head fake on the line where the whole
-system lands), L3 the close. A montage line still counts toward the
-20-second rule: every one is a `turn`.
+montage (a `turn` on every line, `headfake` on the one where the whole system
+lands), L3 the close.
 
 **Explainer**: the client asks about one technical idea ("Why is my site
 slow?"); Kagu answers in plain words with one concrete image per line, then
@@ -393,7 +428,10 @@ problem, the hook and the montage's angle (speed, design, "one system").
 - [ ] Every line has `speaker` `kagu` or `client`; none is `narrator`.
 - [ ] Kagu speaks first and last.
 - [ ] Every feature named is on a listed screen; no invented facts.
-- [ ] The montage lines are 1 to 5 words, energy 4 to 5, tagged `turn`.
+- [ ] "Kagu" is said within the first 16 words; the last line is Kagu's, says
+      what to do next and has "kagu software dot com".
+- [ ] Lines are 5 to 14 words; at most two in the whole video are under 4.
+- [ ] Kagu's energy is 3 to 4, with one 5. Montage lines are tagged `turn`.
 - [ ] Story videos (group `story`): every line's `speaker` is `narrator`.
 
 ---

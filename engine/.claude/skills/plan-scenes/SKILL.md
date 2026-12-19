@@ -272,7 +272,8 @@ can move (`motions`).
 **Cast step.** Two characters. `kagu` (cast id exactly `kagu`, name "Kagu",
 style `kagu`): the Kagu mark itself, alive; it ignores hats, hair and
 outfits. The client: a normal stick figure (style `ink`), dressed for their
-job (a padel player: sporty outfit, a cap). Places: a clean, bright set (an
+job (a padel player: sporty outfit, a cap). The client's voice is a woman's
+unless the brief says otherwise, so give them a woman's name and look. Places: a clean, bright set (an
 office, a cafe, a park, a rooftop); one or two at most, so the montage is
 the colour.
 
@@ -286,12 +287,13 @@ the colour.
 - Kagu's first line opens on Kagu alone or a two-shot; the close is a
   two-shot (`wave`, `fist_pump`, `celebrate` on the sign-off).
 
-**Montage shots.** Kagu's montage lines (short, energy 4 to 5) are each one
+**Montage shots.** Kagu's montage lines (the ones about the work) are each one
 `showcase` burst: set `showcase` and the scene shows real screens instead of
 the stage (`chars` and `props` are ignored then; give them `[]`; `bg` and
 `grade` still need valid ids).
 
-- One montage line, one burst. Bursts are short (0.5 to 3 s), so chain them:
+- One montage line, one burst of 2 to 4 s. Give it two or three `shots` so the
+  screen changes about once a second. Chain the motions:
   `slam` to open, then `flick`, `orbit`, `zoom_punch`, `fan`, a `browser` or
   `scroll` beat, a `split` to say "one system", and land on the most
   beautiful screen.
@@ -304,13 +306,15 @@ the stage (`chars` and `props` are ignored then; give them `[]`; `bg` and
 - Pick shots whose description matches the line ("Pick a time." →
   `tp_app_pick_time`; "Held for you." → `tp_app_hold`). Use every phone shot
   across the montage before repeating one.
-- `kicker`: the line's key word or two, slammed over the screens ("Booked.",
-  "Every phone."), or `""`. Only on bursts where it adds punch, not every
-  one.
+- `kicker`: two or three words over the screens that say the benefit ("No more
+  calls.", "One system."), or `""`. On one or two bursts, not every one: the
+  captions already carry the words.
+- `caption`: `karaoke` on every burst, so the words stay under the screens.
 - Transitions between bursts: `cut`, now and then `glitch`; the first burst
   after the dialogue enters with `smash_cut` or `whoosh_wipe`, and the first
   dialogue shot after the montage with `whoosh_wipe`. Pick a whoosh or impact
   `sfx` on the first word of each burst when the sfx list has one.
+- The reveal of the head fake is always `hit`, never `silence`.
 - The head-fake line (where the whole system lands) is a burst too: `split`
   or `fan`, with its `reveals` entry as usual.
 

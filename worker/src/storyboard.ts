@@ -563,14 +563,31 @@ export function ensurePayoffs(slots: Slot[], headfakes: ReadonlySet<string>): vo
   }
 }
 
+/**
+ * What every ad's pictures do (docs/ADS.md), whatever Claude drew: a close-up shows only who is speaking,
+ * captions on a montage stay under the screens, and the last shot carries the address the viewer just heard.
+ */
+export function finishAd(slots: Slot[], kaguSays: (lineId: string) => boolean): void {
+  for (const { shot } of slots) {
+    if (!shot) continue;
+    if (shot.showcase) shot.caption = "karaoke";
+    else if (shot.camera === "zoom_face" && shot.chars.length > 1) {
+      const speaker = shot.chars.filter((c) => (c.id === "kagu") === kaguSays(shot.lineIds[0]!));
+      if (speaker.length) shot.chars = speaker;
+    }
+  }
+  const last = slots.at(-1)?.shot;
+  if (last && !last.showcase && !last.overlays?.length) last.overlays = [{ style: "title_card", text: "kagusoftware.com", sub: "Software, done right.", at: `${last.lineIds.at(-1)!}:0` }] as never;
+}
+
 /** Repeated pictures (same background and actions) within the window: index of the repeat → index of the earlier shot. */
 export function pictureRepeats(slots: readonly Slot[], startOf: (s: Slot) => number, window = VARIETY_WINDOW_S): Map<number, number> {
   const hits = new Map<number, number>();
   slots.forEach((s, i) => {
-    if (!s.shot) return;
+    if (!s.shot || s.shot.showcase) return; // a montage burst shows real screens: its background is never seen
     for (let j = i - 1; j >= 0 && startOf(s) - startOf(slots[j]!) <= window; j--) {
       const o = slots[j]!.shot;
-      if (o && pictureOf(o) === pictureOf(s.shot)) {
+      if (o && !o.showcase && pictureOf(o) === pictureOf(s.shot)) {
         hits.set(i, j);
         break;
       }
@@ -763,11 +780,12 @@ export async function storyboard(id: string, o: RunOpts = {}): Promise<Storyboar
   const story = loadStory(id);
   const paths = storyboardPaths(id);
   const allLines = story.loops.flatMap((l) => l.lines);
-  const headfakes = new Set(allLines.filter((l) => l.beats.includes("headfake")).map((l) => l.id));
-  const sfx = sfxVocabulary();
-  const library = libraryForClaude();
   // self-branding: a dialogue between the Kagu mark and a client, with montage bursts of real screens
   const brand = NARRATIVES[story.video.narrative as keyof typeof NARRATIVES]?.group === "brand";
+  // an ad has one reveal, the energy-5 line where the whole system lands (docs/ADS.md)
+  const headfakes = new Set(allLines.filter((l) => l.beats.includes("headfake") && (!brand || l.energy >= 5)).map((l) => l.id));
+  const sfx = sfxVocabulary();
+  const library = libraryForClaude();
   const showcaseIn = brand ? showcaseVocabulary() : undefined;
 
   // the last videos' habits: the avoid-lists Claude is asked to steer clear of, and this project's previous storyboard to compare with
@@ -785,7 +803,7 @@ export async function storyboard(id: string, o: RunOpts = {}): Promise<Storyboar
     plants: story.plants,
     library: libraryForClaude((Object.keys(CATALOGUE) as CatalogueSection[]).filter((k) => !["actions", "expressions", "cameras", "transitions", "captions", "positions", "attachPoints"].includes(k))),
     castLook: castLookSchema(),
-    moods: MUSIC_MOODS,
+    moods: Object.fromEntries(Object.entries(MUSIC_MOODS).filter(([m]) => (m === "upbeat") === brand)),
     ...(avoidIn ? { avoid: avoidIn } : {}),
   };
   const plan = await draft(id, "cast", "cast", castInput, o);
@@ -804,9 +822,10 @@ export async function storyboard(id: string, o: RunOpts = {}): Promise<Storyboar
   const ctx: Ctx = { cast: new Set(Object.keys(cast)), sfx, lineWords, protagonist };
 
   const looks = new Map(plan.loops.map((l) => [l.loopId, l]));
-  const moods = Object.keys(MUSIC_MOODS);
+  const moods = Object.keys(MUSIC_MOODS).filter((m) => m !== "upbeat");
   let lastMood = "mystery";
   const music = story.loops.map((l) => {
+    if (brand) return { loopId: l.id, mood: "upbeat" }; // an ad has one driving bed from the first second to the last (docs/ADS.md)
     const raw = looks.get(l.id)?.music;
     const mood = raw ? (moods.includes(raw) ? raw : (closest(raw, moods) ?? lastMood)) : lastMood;
     lastMood = mood;
@@ -906,6 +925,8 @@ export async function storyboard(id: string, o: RunOpts = {}): Promise<Storyboar
     slots[i]!.flags.push({ kind: "variety", message: `same background and actions as the shot on ${slots[j]!.lineIds[0]} within ${VARIETY_WINDOW_S} s`, fixed: false });
   }
   for (const l of allLines) if (headfakes.has(l.id) && !reveals.has(l.id)) reveals.set(l.id, defaultReveal(l));
+
+  if (brand) finishAd(slots, (lineId) => allLines.find((l) => l.id === lineId)?.speaker === "kagu");
 
   // 6. ids, strict validation, files
   const raw = { version: 1, title: story.video.title, cast, scenes: slots.map((s, i) => ({ id: `S${i + 1}`, ...s.shot! })) };

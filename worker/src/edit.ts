@@ -113,7 +113,7 @@ async function voiceLines(id: string, d: Draft, ids: string[], o: { voice: Voice
     const res = await fetch(`${base}/line`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ outDir: projectPaths(id).audioDir, id: lineId, text: line.text, energy: ov?.energy ?? line.energy, reference, ...(ov?.seed === undefined ? {} : { seed: ov.seed }) }),
+      body: JSON.stringify({ outDir: projectPaths(id).audioDir, id: lineId, text: line.text, energy: ov?.energy ?? line.energy, reference, read: o.voice.pauses.read ?? "story", ...(ov?.seed === undefined ? {} : { seed: ov.seed }) }),
       signal: AbortSignal.any([AbortSignal.timeout(10 * 60_000), ...(o.signal ? [o.signal] : [])]),
     });
     if (!res.ok) throw new EditError(`the audio service could not voice ${lineId}: ${(await res.text()).slice(0, 400)}`);
@@ -140,7 +140,7 @@ export async function assembleTrack(id: string, voice: VoiceFile, order: Order, 
   const req = join(work, "track.json");
   const narration = join(work, "narration.wav");
   const voiceOut = join(work, "voice.json");
-  writeFileSync(req, JSON.stringify({ outDir: projectPaths(id).audioDir, lines: order, engine: voice.engine, reference: voice.reference, aligner: voice.aligner, narration, voice: voiceOut }));
+  writeFileSync(req, JSON.stringify({ outDir: projectPaths(id).audioDir, lines: order, engine: voice.engine, reference: voice.reference, aligner: voice.aligner, read: voice.pauses.read ?? "story", narration, voice: voiceOut }));
   let stdout = "";
   try {
     ({ stdout } = await runChild("uv", ["run", "--no-sync", "python", "-m", "studio_audio.track", req], { cwd: join(REPO_DIR, "audio"), signal }));

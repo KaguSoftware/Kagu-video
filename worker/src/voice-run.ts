@@ -8,11 +8,12 @@
  * voice.json. A retake is remembered in projects/<id>/audio/overrides.json so
  * a later full run does not undo it. The voices are the project's picks
  * (audio/voice-choice.json): one for the narrator, and one per speaker of a
- * dialogue that has its own; the built-in voice when nothing is picked. No
+ * dialogue that has its own; when nothing is picked, the built-in voice, or
+ * the ad voices and the ad read in a self-branding video (docs/ADS.md). No
  * effect is ever added on its own: only the ones in audio/fx.json.
  */
 import { FxFile, LineId, ScriptFile, formatIssues, voiceFor, type FxPreset, type Speaker, type VoiceFile } from "@studio/schema";
-import { projectPaths, readVoice, readVoiceChoiceFile, syncAudio } from "@studio/project";
+import { projectPaths, readOf, readVoice, readVoiceChoiceFile, syncAudio } from "@studio/project";
 import { randomInt } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -115,6 +116,7 @@ export async function voiceProject(id: string, o: VoiceOptions = {}): Promise<Vo
     if (!r.success) throw new VoiceError(`${paths.overrides} is not valid: ${r.error.message}`);
     overrides = r.data;
   }
+  const read = readOf(id);
   const choice = readVoiceChoiceFile(id);
   const reference: string = o.reference ?? choice.voice;
   const voiceOf = (speaker: Speaker | undefined): string => o.reference ?? voiceFor(choice, speaker);
@@ -179,6 +181,7 @@ export async function voiceProject(id: string, o: VoiceOptions = {}): Promise<Vo
       energy: ov?.energy ?? line.energy,
       ...(ov?.seed === undefined ? {} : { seed: ov.seed }),
       reference: voiceOf(line.speaker),
+      read,
     });
     keys.push({ id: line.id, key: take.key });
     if (take.state === "generated") generated++;
@@ -195,6 +198,7 @@ export async function voiceProject(id: string, o: VoiceOptions = {}): Promise<Vo
     outDir: paths.audioDir,
     lines: keys.map((k) => (fx.lines[k.id] ? { ...k, fx: fx.lines[k.id] } : k)),
     reference,
+    read,
     ...(Object.keys(speakers).length ? { speakers } : {}),
   });
 

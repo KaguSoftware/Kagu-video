@@ -33,9 +33,11 @@ function windowLabel(id: ShowcaseShotId): string {
   return SITE[s.project] ?? "";
 }
 
-const GLOW: Record<string, string> = { touch_padel: "#1f3a8a" };
+const GLOW: Record<string, string> = { touch_padel: "#2f57d6" };
 const ACCENT: Record<string, string> = { touch_padel: "#a8d36b" };
 const BG = "#0a0a0a";
+/** 9:16: the device fills the space between the top of the safe box and the captions (docs/ADS.md: tight on the product). */
+const PORTRAIT_CY = 0.43;
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const easeOutExpo = (t: number) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
@@ -89,13 +91,13 @@ function Device({ id, view, size = 1, style }: { id: ShowcaseShotId; view: View;
   const url = useShotUrl()(id);
   const portrait = isPortrait(view);
   if (SHOWCASE_SHOTS[id].kind === "phone") {
-    const h = (portrait ? view.height * 0.5 : view.height * 0.8) * size;
-    const cy = portrait ? view.height * 0.47 : view.height / 2; // 9:16: clear of the kicker above and the captions below
+    const h = (portrait ? Math.min(0.57, 0.55 * size) * view.height : view.height * 0.8 * size);
+    const cy = portrait ? view.height * PORTRAIT_CY : view.height / 2;
     return <Phone src={url} height={h} style={{ left: view.width / 2 - (h * 0.462) / 2, top: cy - h / 2, ...style }} />;
   }
-  const w = (portrait ? view.width * 0.88 : view.width * 0.72) * size;
+  const w = portrait ? view.width * 0.95 : view.width * 0.72 * size;
   const h = w * 0.62;
-  const cy = portrait ? view.height * 0.47 : view.height / 2;
+  const cy = portrait ? view.height * PORTRAIT_CY : view.height / 2;
   return <Browser src={url} url={windowLabel(id)} width={w} height={h} style={{ left: view.width / 2 - w / 2, top: cy - h / 2, ...style }} />;
 }
 
@@ -108,15 +110,15 @@ function Backdrop({ project, frame }: { project: string; frame: number }) {
   const drift = frame * 1.6;
   return (
     <AbsoluteFill style={{ background: BG, overflow: "hidden" }}>
-      <div style={{ position: "absolute", inset: "-20%", background: `radial-gradient(ellipse at 50% 55%, ${glow}cc 0%, ${glow}33 32%, transparent 62%)` }} />
+      <div style={{ position: "absolute", inset: "-20%", background: `radial-gradient(ellipse at 50% 55%, ${glow} 0%, ${glow}99 30%, ${glow}33 62%, transparent 85%)` }} />
       {/* fast diagonal speed lines in the project's accent, like the court lines of the work itself */}
-      <svg width={view.width} height={view.height} style={{ position: "absolute", inset: 0, opacity: 0.22 }}>
+      <svg width={view.width} height={view.height} style={{ position: "absolute", inset: 0, opacity: 0.4 }}>
         {Array.from({ length: 7 }, (_, i) => {
           const x = ((i * 397 + drift * (1 + (i % 3) * 0.6)) % (view.width + 800)) - 400;
           return <line key={i} x1={x} y1={-50} x2={x - view.height * 0.7} y2={view.height + 50} stroke={accent} strokeWidth={i % 2 ? 3 : 7} />;
         })}
       </svg>
-      <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.7) 100%)" }} />
+      <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.45) 100%)" }} />
     </AbsoluteFill>
   );
 }
@@ -131,7 +133,7 @@ function Kicker({ text, frame, view }: { text: string; frame: number; view: View
         position: "absolute",
         left: 0,
         right: 0,
-        top: portrait ? 255 : view.height * 0.07,
+        top: portrait ? 225 : view.height * 0.07,
         zIndex: 20,
         textAlign: "center",
         fontFamily: "Fredoka, sans-serif",

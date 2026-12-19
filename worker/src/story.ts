@@ -9,9 +9,10 @@ import {
   Brief,
   CommentsFile,
   countWords,
-  DEFAULT_WPM,
+  defaultWpm,
   FORMAT_MINUTES,
   budgetOf,
+  isBrand,
   LoopMapOutput,
   MasterOptionsOutput,
   NARRATIVES,
@@ -27,7 +28,7 @@ import {
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { checkLoopMap } from "@studio/story";
+import { checkAd, checkLoopMap } from "@studio/story";
 import { callStep, type StepOutput } from "./call";
 import { typicalDurationMs } from "./usage";
 
@@ -99,7 +100,7 @@ async function once<S extends StepName>(
   input: unknown,
   output: string,
   save: (out: StepOutput<S>) => void,
-  o: RunOpts & { tools?: string[]; check?: (out: StepOutput<S>) => string[] },
+  o: RunOpts & { tools?: string[]; check?: (out: StepOutput<S>) => string[]; softCheck?: (out: StepOutput<S>) => string[] },
 ): Promise<"ran" | "skipped"> {
   const inputHash = hash({ step, input });
   const steps = readSteps(id);
@@ -108,7 +109,7 @@ async function once<S extends StepName>(
     return "skipped";
   }
   o.progress?.({ step, phase: "start", estimateMs: typicalDurationMs(step) });
-  const out = await callStep({ project: id, step, input, tools: o.tools, check: o.check, signal: o.signal, onAttempt: (attempt) => o.progress?.({ step, phase: "attempt", attempt }) });
+  const out = await callStep({ project: id, step, input, tools: o.tools, check: o.check, softCheck: o.softCheck, signal: o.signal, onAttempt: (attempt) => o.progress?.({ step, phase: "attempt", attempt }) });
   save(out);
   const fresh = readSteps(id);
   fresh.done[step] = { inputHash, finishedAt: now() };
@@ -147,7 +148,7 @@ function slug(sentence: string): string {
 
 export function createProject(input: NewBrief): Brief {
   const script = input.script?.trim();
-  const wpm = input.wpm ?? DEFAULT_WPM;
+  const wpm = input.wpm ?? defaultWpm(input.narrative);
   const sentence = input.sentence?.trim() || (script ? firstSentence(script) : "");
   const minutes = script ? minutesOf(script, input.format, wpm) : input.minutes;
   if (minutes === undefined) throw new StoryError("say how long the video is");
@@ -224,7 +225,8 @@ export async function generateLoopMap(id: string, o: RunOpts = {}) {
   await once(id, "loopmap", { brief: briefForClaude(brief), option: pick.option }, p.loopmap, (out) => writeJson(p.loopmap, fitBudgets(out, budgetOf(brief))), {
     ...o,
     // the loop checker's map rules (plants, the ending's plants) are cheap to fix here, before any narration is written
-    check: (out) => checkLoopMap(out).filter((f) => f.level === "error").map((f) => f.message),
+    // (an ad has no plants to pay off: docs/ADS.md)
+    check: (out) => (isBrand(brief.narrative) ? [] : checkLoopMap(out).filter((f) => f.level === "error").map((f) => f.message)),
   });
   return readLoopMap(id)!;
 }
@@ -260,7 +262,7 @@ export async function generateNarration(id: string, o: RunOpts = {}) {
         writeJson(p.comments, { ...comments, comments: comments.comments.map((c) => (c.status === "open" ? { ...c, status: "superseded" as const, decidedAt: at } : c)) });
       }
     },
-    o,
+    { ...o, ...(isBrand(brief.narrative) ? { softCheck: (out: StepOutput<"narration">) => checkAd(out.loops.flatMap((l) => l.lines)) } : {}) },
   );
   // The narration's updatedAt is the moment it was written, so "edited since" can be told apart.
   const n = readNarration(id)!;

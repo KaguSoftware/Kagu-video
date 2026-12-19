@@ -58,7 +58,7 @@ export function RenderView({ initial }: { initial: ProjectDetail }) {
         <div className="mt-10 grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <section aria-labelledby="preview-h">
             <h2 id="preview-h" className="sr-only">Preview</h2>
-            <video key={preview.createdAt} controls preload="metadata" src={fileUrl(p.id, "renders/preview.mp4")} className="aspect-video w-full rounded-lg bg-raised ring-1 ring-hairline" />
+            <video key={preview.createdAt} controls preload="metadata" src={fileUrl(p.id, "renders/preview.mp4")} className={`rounded-lg bg-raised ring-1 ring-hairline ${preview.media.video.height > preview.media.video.width ? "mx-auto aspect-[9/16] max-h-[78vh]" : "aspect-video w-full"}`} />
             <p className="mt-3 text-sm text-faint">
               {preview.media.video.width}×{preview.media.video.height} preview, {clock(preview.media.durationS)}, {mb(preview.media.sizeBytes)}
             </p>

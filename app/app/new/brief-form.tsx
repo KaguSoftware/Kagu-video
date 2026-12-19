@@ -1,5 +1,5 @@
 "use client";
-import { countWords, DEFAULT_WPM, FORMAT_MINUTES, NARRATIVE_GROUPS, NARRATIVES, wordBudget, type NarrativeGroup, type NarrativeId } from "@studio/schema";
+import { countWords, defaultWpm, FORMAT_MINUTES, NARRATIVE_GROUPS, NARRATIVES, wordBudget, type NarrativeGroup, type NarrativeId } from "@studio/schema";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { z } from "zod";
@@ -7,7 +7,7 @@ import { button, field, hint, label } from "@/components/ui";
 import { call, Job } from "@/lib/api";
 import { minutesLabel } from "@/lib/format";
 
-const LENGTHS = { youtube: [5, 8, 10, 12], reel: [1, 1.25, 1.5] } as const;
+const LENGTHS = { youtube: [5, 8, 10, 12], reel: [0.5, 1, 1.25, 1.5] } as const;
 
 /** Each group opens on its usual topic, format and length: a story is an 8-minute YouTube video, self-branding a Reel. */
 const GROUP_DEFAULTS: Record<NarrativeGroup, { narrative: NarrativeId; format: "youtube" | "reel"; minutes: number; placeholder: string; hint: string }> = {
@@ -21,16 +21,16 @@ const GROUP_DEFAULTS: Record<NarrativeGroup, { narrative: NarrativeId; format: "
   brand: {
     narrative: "showcase",
     format: "reel",
-    minutes: 1.25,
+    minutes: 0.5,
     placeholder: "A padel club owner wants people to book courts on their phone. Kagu shows them the Touch Padel app.",
     hint: "One sentence: who the client is and what they want. Kagu answers with the real work it built, in fast cuts.",
   },
 };
 const topics = (g: NarrativeGroup) => (Object.entries(NARRATIVES) as [NarrativeId, (typeof NARRATIVES)[NarrativeId]][]).filter(([, n]) => n.group === g);
 /** An own script's length as the worker works it out (worker/src/story.ts minutesOf): words at the speaking rate, to five seconds. */
-function scriptLength(script: string, format: "youtube" | "reel") {
+function scriptLength(script: string, format: "youtube" | "reel", wpm: number) {
   const words = countWords(script);
-  const seconds = Math.max(5, Math.round((words / DEFAULT_WPM) * 60 / 5) * 5);
+  const seconds = Math.max(5, Math.round((words / wpm) * 60 / 5) * 5);
   const { min, max } = FORMAT_MINUTES[format];
   return { words, seconds, fits: seconds >= min * 60 && seconds <= max * 60 };
 }
@@ -53,7 +53,8 @@ export function BriefForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const mine = writer === "me";
-  const own = scriptLength(script, format);
+  const wpm = defaultWpm(narrative);
+  const own = scriptLength(script, format, wpm);
   const tooShort = mine ? script.trim().length < 40 : sentence.trim().length < 8;
   const preset = GROUP_DEFAULTS[group];
 
@@ -135,7 +136,7 @@ export function BriefForm() {
           </p>
           {own.words > 0 && (
             <p className={`mono shrink-0 text-[0.6875rem] ${own.fits ? "text-faint" : "text-danger"}`} aria-live="polite">
-              {own.words.toLocaleString("en-GB")} words · about {clockOf(own.seconds)} at {DEFAULT_WPM} wpm{own.fits ? "" : ` · too ${own.seconds < FORMAT_MINUTES[format].min * 60 ? "short" : "long"} for a ${format === "reel" ? "Reel" : "YouTube video"}`}
+              {own.words.toLocaleString("en-GB")} words · about {clockOf(own.seconds)} at {wpm} wpm{own.fits ? "" : ` · too ${own.seconds < FORMAT_MINUTES[format].min * 60 ? "short" : "long"} for a ${format === "reel" ? "Reel" : "YouTube video"}`}
             </p>
           )}
         </div>
@@ -204,7 +205,7 @@ export function BriefForm() {
                 {minutesLabel(m)}
               </label>
             ))}
-            <span className="ml-1 font-mono text-[0.6875rem] text-faint">≈ {wordBudget(minutes, DEFAULT_WPM).toLocaleString("en-GB")} words at {DEFAULT_WPM} wpm</span>
+            <span className="ml-1 font-mono text-[0.6875rem] text-faint">≈ {wordBudget(minutes, wpm).toLocaleString("en-GB")} words at {wpm} wpm</span>
           </div>
           <p className="mt-2 text-xs text-faint">
             {format === "reel" ? `Reels run ${FORMAT_MINUTES.reel.min * 60}–${FORMAT_MINUTES.reel.max * 60} s: one master loop, two or three micro loops.` : "One chapter loop every 45–90 seconds."}
@@ -216,7 +217,7 @@ export function BriefForm() {
       {group === "brand" ? (
         <p className="flex items-start gap-3 rounded-lg border border-hairline px-4 py-3.5 text-sm text-muted">
           <span className="chip shrink-0">kagu + client</span>
-          <span>A dialogue: the Kagu mark (robot voice) and the client (plain voice). Kagu only names features on real screens of the work, so nothing needs a fact-check.</span>
+          <span>A dialogue: the Kagu mark and the client, each with their own voice. Kagu only names features on real screens of the work, so nothing needs a fact-check.</span>
         </p>
       ) : (
       <fieldset>

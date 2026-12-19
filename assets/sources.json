@@ -2634,6 +2634,56 @@
         "download": "https://files.freemusicarchive.org/storage-freemusicarchive-org/music/Music_for_Video/Loyalty_Freak_Music/WITCHY_BATTY_SPOOKY_HALLOWEEN_IN_SEPTEMBER_/Loyalty_Freak_Music_-_01_-_Monster_Parade.mp3",
         "sha1": "8576cc6b2dd3686ff9bbd34c89d5bf28d77538fc"
       }
+    },
+    {
+      "id": "music/upbeat_holizna_funky_pop",
+      "file": "music/upbeat_holizna_funky_pop.flac",
+      "kind": "music",
+      "tags": [
+        "bed_upbeat",
+        "fma"
+      ],
+      "moods": [
+        "upbeat"
+      ],
+      "description": "\"Funky Pop\" by HoliznaCC0 (synth-pop groove, 123 BPM, full from the first bar)",
+      "licence": {
+        "name": "CC0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "author": "HoliznaCC0",
+      "source": {
+        "type": "url",
+        "ref": "HoliznaCC0 - Funky Pop (Power Pop!)",
+        "url": "https://freemusicarchive.org/music/holiznacc0/power-pop/funky-pop/",
+        "download": "https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/c3qtEJjVKXI87BexJ5Ra4Sxy2iY9DAphxzqyrhg6.mp3",
+        "sha1": "aaa5217e4387fdc89bf91e48ac5ec3d0dee7bce0"
+      }
+    },
+    {
+      "id": "music/upbeat_fardifferent_funky_house",
+      "file": "music/upbeat_fardifferent_funky_house.flac",
+      "kind": "music",
+      "tags": [
+        "bed_upbeat",
+        "opengameart"
+      ],
+      "moods": [
+        "upbeat"
+      ],
+      "description": "\"Funky House\" by Of Far Different Nature (bright house groove, 129 BPM, full from the first bar)",
+      "licence": {
+        "name": "CC0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "author": "Of Far Different Nature",
+      "source": {
+        "type": "url",
+        "ref": "Of Far Different Nature - Funky House",
+        "url": "https://opengameart.org/content/funky-house",
+        "download": "https://opengameart.org/sites/default/files/Of%20Far%20Different%20Nature%20-%20Funky%20House%20%28CC0%29_0.mp3",
+        "sha1": "4ef94c5ab02b8c88f8e4eade26fc683902cfaec5"
+      }
     }
   ]
 }

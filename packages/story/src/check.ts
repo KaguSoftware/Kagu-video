@@ -1,3 +1,4 @@
+import { AD_KEEPS, checkAd } from "./ad";
 import {
   DEFAULT_WPM,
   allLines,
@@ -297,7 +298,12 @@ export function checkStory(map: LoopMapOutput, narration: Pick<NarrationFile, "l
   for (const l of lines) for (const pid of l.plants) if (!paid.has(pid)) f.push({ level: "warning", code: "plant-unpaid", loopId: l.loopId, lineIds: [l.id], message: `${l.id} shows ${pid}, but no head fake pays it off.` });
 
   const seen = new Set<string>();
+  // a self-branding dialogue is judged as an ad (docs/ADS.md), not as a story
+  const spoken = narration.loops.flatMap((l) => l.lines);
+  const ad = spoken.some((l) => l.speaker === "kagu");
+  if (ad) for (const message of checkAd(spoken)) f.push({ level: "error", code: "ad", lineIds: spoken.filter((l) => message.includes(`${l.id}:`) || message.includes(`${l.id} `) || message.includes(`${l.id},`)).map((l) => l.id), message });
   const findings = f.filter((x) => {
+    if (ad && x.code !== "ad" && !AD_KEEPS.has(x.code)) return false;
     const key = `${x.code}|${x.message}`;
     if (seen.has(key)) return false;
     seen.add(key);

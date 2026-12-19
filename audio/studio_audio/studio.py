@@ -116,11 +116,14 @@ class Studio:
     def line(
         self, out_dir: str | Path, line_id: str, text: str, energy: int, seed: int | None = None,
         reference: str | Path | None = None, overrides: dict | None = None, max_attempts: int = 3,
+        read: str = "story",
     ) -> dict:
-        """Voice one line (or reuse its cached take). Returns the take's record."""
+        """Voice one line (or reuse its cached take). Returns the take's record. read="ad": the ad read's delivery (config.AD_READ)."""
         out = Path(out_dir)
         (out / "lines").mkdir(parents=True, exist_ok=True)
         ref_path, ref_sha, tts, _ = self._resolve(reference)
+        if read == "ad":
+            overrides = {**config.AD_READ[tts.engine].get(int(energy), {}), **{k: v for k, v in (overrides or {}).items() if v is not None}}
         seed = default_seed(line_id) if seed is None else int(seed)
         settings = tts.settings(int(energy), overrides)
         key = self._key(text, settings, seed, ref_sha, tts)
@@ -165,7 +168,7 @@ class Studio:
         return {**meta, "state": "generated"}
 
     # ----------------------------------------------------------------- track
-    def track(self, out_dir: str | Path, order: list[dict], reference: str | Path | None = None, speakers: dict[str, str] | None = None) -> dict:
+    def track(self, out_dir: str | Path, order: list[dict], reference: str | Path | None = None, speakers: dict[str, str] | None = None, read: str = "story") -> dict:
         """order: [{id, key, fx?}] in narration order. Assembles, masters, writes narration.wav and voice.json (track.assemble).
         `reference` is the narrator's voice; `speakers` the voices of a dialogue's other speakers, recorded as they are."""
         out = Path(out_dir)
@@ -182,7 +185,7 @@ class Studio:
             engine={"name": tts.engine, "revision": tts.revision, "device": tts.device},
             reference={"file": ref_name, "sha256": ref_sha, "voice": voice_id, **({"speakers": speakers} if speakers else {})},
             aligner={"model": pins.MODELS["align"].repo, "revision": pins.MODELS["align"].revision, "device": "cpu", "dtype": "float32"},
-            narration=out / "narration.wav", voice_path=out / "voice.json", curve_path=config.eq_curve_for(ref_path),
+            narration=out / "narration.wav", voice_path=out / "voice.json", curve_path=config.eq_curve_for(ref_path), read=read,
         )
 
 

@@ -17,6 +17,7 @@ import os
 import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Literal
 
 import uvicorn
 from fastapi import FastAPI, HTTPException
@@ -41,6 +42,7 @@ class LineIn(BaseModel):
     cfgWeight: float | None = None
     temperature: float | None = None
     maxAttempts: int = Field(default=3, ge=1, le=6)
+    read: Literal["story", "ad"] = "story"  # how it is said: a self-branding video gets the ad read
 
 
 class TrackFx(BaseModel):
@@ -60,6 +62,7 @@ class MasterIn(BaseModel):
     lines: list[TrackLine] = Field(min_length=1)
     reference: str | None = None  # the narrator's voice
     speakers: dict[str, str] | None = None  # a dialogue's speakers whose voice differs (recorded in voice.json)
+    read: Literal["story", "ad"] = "story"  # the pauses between the lines
 
 
 def _safe_dir(p: str) -> Path:
@@ -93,7 +96,7 @@ def create_app(engine: str, device: str) -> FastAPI:
         overrides = {"exaggeration": req.exaggeration, "cfg_weight": req.cfgWeight, "temperature": req.temperature}
         try:
             with busy:
-                return studio.line(_safe_dir(req.outDir), req.id, req.text, req.energy, req.seed, req.reference, overrides, req.maxAttempts)
+                return studio.line(_safe_dir(req.outDir), req.id, req.text, req.energy, req.seed, req.reference, overrides, req.maxAttempts, req.read)
         except FileNotFoundError as e:
             raise HTTPException(400, str(e)) from e
 
@@ -102,7 +105,7 @@ def create_app(engine: str, device: str) -> FastAPI:
         assert studio is not None
         try:
             with busy:
-                return studio.track(_safe_dir(req.outDir), [l.model_dump(exclude_none=True) for l in req.lines], req.reference, req.speakers)
+                return studio.track(_safe_dir(req.outDir), [l.model_dump(exclude_none=True) for l in req.lines], req.reference, req.speakers, req.read)
         except FileNotFoundError as e:
             raise HTTPException(400, f"missing take: {e}") from e
 

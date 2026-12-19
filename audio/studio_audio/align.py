@@ -90,11 +90,17 @@ def _join_splits(ref: list[str], hyp: list[str]) -> list[str]:
     return out
 
 
+# How the recogniser spells words it hears correctly but never saw in print: every ad says both.
+SOUNDS_LIKE = {"KAGU": {"CAGO", "CAGU", "KAGO", "COGU", "COGO"}, "COM": {"CALM"}}
+
+
 def spoken_check(reference: str, heard: str) -> tuple[float, list[str]]:
     """-> (effective WER, the edits that count). The recogniser spells names by
     ear, so near-miss substitutions don't count; a dropped word or a long word
     heard as a short scrap does."""
     ref, hyp = reference.split(), heard.split()
+    spelled = {h: r for r in ref for h in SOUNDS_LIKE.get(r, ()) if h not in ref}
+    hyp = [spelled.get(h, h) for h in hyp]
     if not ref:
         return (0.0 if not hyp else 1.0), []
     ops = _edit_ops(ref, _join_splits(ref, hyp))

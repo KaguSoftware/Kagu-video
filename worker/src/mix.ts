@@ -53,6 +53,9 @@ export const DUCK = {
   ambience: { depthDb: 4, attackMs: 120, releaseMs: 800, lookaheadMs: 80 },
 };
 
+/** An ad (music mood "upbeat", docs/ADS.md): the beat is part of the pitch, so it sits higher and ducks less, and there is no room sound under it. */
+const AD = { music: -18, duck: { ...DUCK, music: { depthDb: 8, attackMs: 50, releaseMs: 250, lookaheadMs: 80 } } };
+
 /** Moods to fall back to when the library has no bed for the one asked for. */
 const MOOD_FALLBACK: Record<string, string[]> = {
   dread: ["tense", "mystery"],
@@ -63,6 +66,7 @@ const MOOD_FALLBACK: Record<string, string[]> = {
   hopeful: ["calm", "warm"],
   triumphant: ["hopeful", "calm"],
   playful: ["calm", "warm"],
+  upbeat: ["playful", "action"],
   sad: ["calm"],
   calm: ["warm"],
 };
@@ -198,6 +202,7 @@ export function planMix(inp: MixInputs): MixPlan {
   const id = (k: string) => `${k}${++n}`;
   const loopOf = (lineId: string) => lineId.split(".")[0]!;
   const moodOf = new Map(report.music.map((m) => [m.loopId, m.mood]));
+  const ad = report.music.some((m) => m.mood === "upbeat");
 
   // --- music: one bed per run of loops with the same mood
   const loops = [...new Set(scenes.scenes.flatMap((s) => s.lineIds.map(loopOf)))];
@@ -230,7 +235,7 @@ export function planMix(inp: MixInputs): MixPlan {
     const xf = 1.5;
     const s = Math.max(0, span.start - (i ? xf / 2 : 0));
     const e = Math.min(end, span.end + (i + 1 < spans.length ? xf / 2 : 0));
-    cues.push(cue(bed, { id: id("music"), start: s, offset: 0, length: e - s, fadeIn: i ? xf : 2.0, fadeOut: i + 1 < spans.length ? xf : 2.5, target: LEVELS.music, loop: true, reason: `music "${span.mood}" for ${span.loops.join(", ")}` }));
+    cues.push(cue(bed, { id: id("music"), start: s, offset: 0, length: e - s, fadeIn: i ? xf : ad ? 0.03 : 2.0, fadeOut: i + 1 < spans.length ? xf : ad ? 1.0 : 2.5, target: ad ? AD.music : LEVELS.music, loop: true, reason: `music "${span.mood}" for ${span.loops.join(", ")}` }));
   });
 
   // --- ambience: one loop per run of scenes whose place sounds the same
@@ -243,7 +248,7 @@ export function planMix(inp: MixInputs): MixPlan {
     if (last && last.tags.join() === tags.join()) last.to = i;
     else runs.push({ tags, from: i, to: i });
   });
-  runs.forEach((run, k) => {
+  if (!ad) runs.forEach((run, k) => {
     const a = pick.pick("ambience", (x) => run.tags.some((tag) => x.tags.includes(tag)), `amb:${run.tags.join()}`) ?? pick.pick("ambience", (x) => x.tags.includes("room_tone"), "amb:room");
     if (!a) return warnings.push(`no ambience for ${scenes.scenes[run.from]!.bg} (${run.tags.join(", ")})`);
     const s = starts[run.from]!;
@@ -292,11 +297,12 @@ export function planMix(inp: MixInputs): MixPlan {
       cues.push(cue(riser, { id: id("riser"), start: Math.max(0, start), offset: Math.max(0, -start), length: riser.duration - Math.max(0, -start), fadeIn: 0.3, fadeOut: 0.01, target: LEVELS.riser, reason: `riser into the reveal on ${r.at} (${r.kind})` }));
     } else warnings.push(`no riser in the index for the reveal on ${r.at}`);
     const lineEnd = t.lineEnd(lineId);
-    if (r.kind === "hit") {
+    if (r.kind === "hit" || ad) {
       const hit = pick.pick("hit", (a) => (dark ? a.moods.includes("dread") : !a.tags.includes("braam")), `hit:${r.at}`) ?? pick.pick("hit", () => true, `hit:${r.at}`);
       if (hit) cues.push(cue(hit, { id: id("hit"), start: at, offset: hit.onset, length: Math.min(hit.duration - hit.onset, 3), fadeIn: 0.002, fadeOut: 0.3, target: LEVELS.hit, reason: `hit on the reveal word ${r.at}` }));
       else warnings.push(`no hit in the index for the reveal on ${r.at}`);
-      gates.push({ start: round(at - 0.3), end: round(lineEnd + 0.3), fade: 0.05, release: 1.2, reason: `drop out before the hit on ${r.at}` });
+      // a story holds its breath through the reveal; an ad drops the beat for a moment and brings it back on the word
+      gates.push(ad ? { start: round(at - 0.35), end: round(at), fade: 0.04, release: 0.05, reason: `the beat drops and returns on ${r.at}` } : { start: round(at - 0.3), end: round(lineEnd + 0.3), fade: 0.05, release: 1.2, reason: `drop out before the hit on ${r.at}` });
     } else {
       gates.push({ start: round(at - 0.25), end: round(lineEnd + 0.8), fade: 0.05, release: 1.5, reason: `silence on the reveal ${r.at}` });
     }
@@ -324,7 +330,7 @@ export function planMix(inp: MixInputs): MixPlan {
     voice: { file: inp.narration, sha256: sha256(inp.narration) },
     targetLufs: -14,
     truePeakDbtp: -1.5,
-    duck: DUCK,
+    duck: ad ? AD.duck : DUCK,
     cues: cues.sort((a, b) => a.start - b.start),
     gates,
     warnings,

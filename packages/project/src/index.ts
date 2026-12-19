@@ -1,4 +1,4 @@
-import { BUILTIN_VOICE, VoiceChoiceFile, VoiceFile, ValidationError, formatIssues, type Result, type VoiceId } from "@studio/schema";
+import { AD_VOICES, BUILTIN_VOICE, NarrativeId, VoiceChoiceFile, VoiceFile, ValidationError, formatIssues, isBrand, type Read, type Result, type VoiceId } from "@studio/schema";
 import type { z } from "zod";
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -82,10 +82,21 @@ export function syncAudio(id: string, o: { track?: "narration" | "mix" } = {}): 
 }
 
 /** Reads and validates projects/<id>/audio/voice.json. `undefined` data when the project has not been voiced. */
-/** The voices picked for a project: voice-choice.json, else the built-in voice for everyone. An unreadable file counts as not picked. */
+/** How the project is read: self-branding videos get the ad read, stories (and projects without a brief) the story read. */
+export function readOf(id: string): Read {
+  try {
+    const brief = JSON.parse(readFileSync(join(projectPaths(id).dir, "brief.json"), "utf8")) as { narrative?: unknown };
+    const n = NarrativeId.safeParse(brief.narrative);
+    return n.success && isBrand(n.data) ? "ad" : "story";
+  } catch {
+    return "story";
+  }
+}
+
+/** The voices picked for a project: voice-choice.json, else the built-in voice for everyone (a self-branding video: AD_VOICES). An unreadable file counts as not picked. */
 export function readVoiceChoiceFile(id: string): VoiceChoiceFile {
   const { voiceChoice } = projectPaths(id);
-  const none: VoiceChoiceFile = { version: 1, voice: BUILTIN_VOICE };
+  const none: VoiceChoiceFile = readOf(id) === "ad" ? AD_VOICES : { version: 1, voice: BUILTIN_VOICE };
   if (!existsSync(voiceChoice)) return none;
   try {
     const r = VoiceChoiceFile.safeParse(JSON.parse(readFileSync(voiceChoice, "utf8")));

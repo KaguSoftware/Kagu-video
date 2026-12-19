@@ -28,6 +28,8 @@ import { Speaker, type ScriptFile } from "./script";
  * new briefs are budgeted at 170. Every brief stores its own rate.
  */
 export const DEFAULT_WPM = 170;
+/** The same for self-branding videos, whose read is faster and tighter (docs/ADS.md). */
+export const AD_WPM = 190;
 /** Briefs written before the rate was stored were budgeted at 150 wpm, and keep it. */
 export const LEGACY_WPM = 150;
 
@@ -84,6 +86,9 @@ export const NARRATIVES = {
 
 /** Self-branding narratives are dialogues (speakers kagu and client) and may use showcase scenes. */
 export const isBrand = (n: NarrativeId) => NARRATIVES[n].group === "brand";
+
+/** The speaking rate a new brief is budgeted at: the ad read is faster (docs/ADS.md). */
+export const defaultWpm = (n: NarrativeId) => (isBrand(n) ? AD_WPM : DEFAULT_WPM);
 
 export type NarrativeId = keyof typeof NARRATIVES;
 export const NarrativeId = z.enum(Object.keys(NARRATIVES) as [NarrativeId, ...NarrativeId[]], {

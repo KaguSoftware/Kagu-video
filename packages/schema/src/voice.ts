@@ -28,10 +28,24 @@ export const BUILTIN_VOICE = "builtin" satisfies VoiceId;
 /**
  * projects/<id>/audio/voice-choice.json: the voices picked for the project. `voice` reads the narrator's
  * lines and every speaker without a pick of their own; `speakers` gives a dialogue's speakers (kagu,
- * client) their own voices. Missing file: the built-in voice for everyone.
+ * client) their own voices. Missing file: the built-in voice for everyone,
+ * or AD_VOICES in a self-branding video.
  */
 export const VoiceChoiceFile = z.strictObject({ version: z.literal(1), voice: VoiceId, speakers: z.partialRecord(Speaker, VoiceId).optional() });
 export type VoiceChoiceFile = z.infer<typeof VoiceChoiceFile>;
+
+/**
+ * How a video is read. "story": the narrator's pace and pauses. "ad": self-branding videos, faster and
+ * tighter (docs/ADS.md; the numbers live in audio/studio_audio: config.AD_READ and track.READS).
+ */
+export const Read = z.enum(["story", "ad"]);
+export type Read = z.infer<typeof Read>;
+
+/**
+ * The voices of a self-branding video nobody picked voices for (docs/ADS.md): Kagu low, quick and steady,
+ * the client clearly someone else. Two voices the ear tells apart, where the built-in voice read both parts.
+ */
+export const AD_VOICES: VoiceChoiceFile = { version: 1, voice: "kokoro:am_michael", speakers: { kagu: "kokoro:am_michael", client: "kokoro:af_heart" } };
 
 /** The voice that reads a speaker's lines (absent speaker = the narrator). */
 export function voiceFor(v: { voice: VoiceId; speakers?: Partial<Record<Speaker, VoiceId>> | undefined }, speaker: Speaker | undefined): VoiceId {
@@ -134,6 +148,8 @@ export const VoiceFile = z
       beforeReveal: Seconds,
       /** every line starts on a frame of this rate (Phase 4), so an edit moves later scenes by whole frames */
       frameRate: z.int().positive().optional(),
+      /** "ad" when the track has the ad read; absent: story */
+      read: Read.optional(),
     }),
     track: z.strictObject({
       file: z.string(),
