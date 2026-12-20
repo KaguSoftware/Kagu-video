@@ -6,12 +6,12 @@
  * An output that fails validation is retried once, with the errors appended
  * to the prompt. A usage limit or sign-in problem is not retried.
  */
-import { ENGINE_DIR, storyPaths, writeJson } from "@studio/project";
-import { STEP_OUTPUTS, ValidationError, formatIssues, type StepName } from "@studio/schema";
+import { ENGINE_DIR, readJson, storyPaths, writeJson } from "@studio/project";
+import { Brief, STEP_OUTPUTS, ValidationError, formatIssues, isLecture, type StepName } from "@studio/schema";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { z } from "zod";
-import { ClaudeError, ClaudeGate, OutputError, runClaude, type CliResult } from "./claude";
+import { ClaudeError, ClaudeGate, OutputError, runClaude, TIMEOUT_MS, type CliResult } from "./claude";
 import { logUsage, usageFrom } from "./usage";
 
 const SKILL: Record<StepName, string> = {
@@ -60,6 +60,21 @@ export function promptFor(step: StepName, input: unknown, retryErrors?: string[]
   return prompt;
 }
 
+/**
+ * A lecture video has no length cap, so its steps get time in proportion: the usual limit (sized for an 8-minute
+ * video) times minutes / 8. Other projects keep the usual limit.
+ */
+export function timeoutFor(project: string, step: StepName): number | undefined {
+  let brief: Brief | undefined;
+  try {
+    brief = readJson(storyPaths(project).brief, Brief);
+  } catch {
+    return undefined;
+  }
+  if (!brief || !isLecture(brief.narrative)) return undefined;
+  return Math.round(TIMEOUT_MS[step] * Math.max(1, brief.minutes / 8));
+}
+
 function reportedModel(cli: CliResult | undefined, requested: string): string {
   const keys = Object.keys(cli?.modelUsage ?? {});
   return keys.length === 1 ? keys[0]! : keys.length > 1 ? keys.join("+") : requested;
@@ -78,7 +93,7 @@ export async function callStep<S extends StepName>(o: CallOptions<S>): Promise<S
     let model = process.env.STUDIO_CLAUDE_MODEL ?? "sonnet";
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
     try {
-      const run = await runClaude({ step: o.step, prompt, schema: schemaText, tools: o.tools, signal: o.signal });
+      const run = await runClaude({ step: o.step, prompt, schema: schemaText, tools: o.tools, signal: o.signal, timeoutMs: timeoutFor(o.project, o.step) });
       cli = run.cli;
       model = reportedModel(cli, run.model);
       writeJson(join(paths.runsDir, `${stamp}-${o.step}-${attempt}.json`), { step: o.step, attempt, prompt, argv: run.argv.map((a) => (a === schemaText ? `<schemas/${o.step}.json>` : a)), result: cli });

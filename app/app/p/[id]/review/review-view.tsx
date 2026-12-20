@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { JobError, JobProgress } from "@/components/job-progress";
+import { isLecture } from "@studio/schema";
 import { ReviewScores } from "@/components/review-scores";
 import { JobBar, StepHead } from "@/components/step-head";
 import { button } from "@/components/ui";
@@ -52,7 +53,7 @@ export function ReviewView({ initial }: { initial: ProjectDetail }) {
               {open.length ? `${open.length} open finding${open.length > 1 ? "s" : ""}.` : "No open findings."}
             </p>
           </div>
-          <ReviewScores history={p.history} />
+          <ReviewScores history={p.history} lecture={isLecture(p.brief.narrative)} />
         </section>
       )}
     </div>

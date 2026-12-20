@@ -1,5 +1,5 @@
 "use client";
-import { NARRATIVES, type MasterOption } from "@studio/schema";
+import { NARRATIVES, type MasterOption, isLecture } from "@studio/schema";
 import { checkStory, tensionGraph } from "@studio/story";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -185,7 +185,7 @@ export function ProjectView({ initial }: { initial: ProjectDetail }) {
           {p.history.length > 0 && (
             <section aria-labelledby="review-h" className="mt-14">
               <h2 id="review-h" className="font-serif text-[1.75rem] leading-tight tracking-[-0.015em] text-text">Review</h2>
-              <ReviewScores history={p.history} />
+              <ReviewScores history={p.history} lecture={isLecture(p.brief.narrative)} />
             </section>
           )}
         </>

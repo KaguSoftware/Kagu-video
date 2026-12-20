@@ -73,7 +73,7 @@
     },
     "loops": {
       "minItems": 2,
-      "maxItems": 16,
+      "maxItems": 80,
       "type": "array",
       "items": {
         "type": "object",

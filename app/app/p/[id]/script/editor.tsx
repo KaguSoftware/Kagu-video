@@ -1,5 +1,5 @@
 "use client";
-import { allLines, countWords, NarrationFile, type Comment, type ScriptLine, type Source } from "@studio/schema";
+import { allLines, countWords, NarrationFile, type Comment, type ScriptLine, type Source, isLecture } from "@studio/schema";
 import { checkStory, tensionGraph, type Finding } from "@studio/story";
 import Link from "next/link";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -408,7 +408,7 @@ export function ScriptEditor({ initial }: { initial: ProjectDetail }) {
 
           <section aria-labelledby="review-h">
             <h2 id="review-h" className="eyebrow text-muted">Review</h2>
-            {p.history.length ? <ReviewScores history={p.history} compact /> : <p className="mt-2 text-sm text-muted">The fact-checker and the critic haven't read this yet.</p>}
+            {p.history.length ? <ReviewScores history={p.history} lecture={isLecture(p.brief.narrative)} compact /> : <p className="mt-2 text-sm text-muted">The fact-checker and the critic haven't read this yet.</p>}
             {!scriptLocked && (
               <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" onClick={() => job("review")} disabled={busy || active.length > 0} className={button.secondary}>{p.history.length ? "Review again" : "Run review"}</button>

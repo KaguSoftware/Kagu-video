@@ -18,7 +18,7 @@ export function CommentBlock({ comment: c, current, scriptLocked, busy, onDecide
   const open = c.status === "open";
   const stale = c.proposal.filter((p) => current.has(p.id) && current.get(p.id)!.text !== p.before);
   const meta = SOURCE[c.source];
-  const kind = c.source === "factcheck" ? (c.title.startsWith("Wrong") ? "wrong fact" : "unverifiable") : null;
+  const kind = c.source === "factcheck" ? (c.title.startsWith("Wrong") ? "wrong fact" : c.title.startsWith("Not what the lecture says") ? "not what the lecture says" : c.title.startsWith("Not in the lecture") ? "not in the lecture" : "unverifiable") : null;
 
   return (
     <aside aria-label={`${meta.word} on ${c.lineIds.join(", ")}`} className={`my-2 ml-[4.75rem] mr-2 rounded-md px-4 py-3 ring-1 ring-inset ${open ? "bg-paper-shade ring-paper-edge" : "bg-transparent ring-paper-edge/70 opacity-75"}`}>

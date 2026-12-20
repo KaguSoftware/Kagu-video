@@ -20,7 +20,8 @@ function Brief({ id, p }: { id: string; p: ProjectDetail }) {
     ["Narrative", NARRATIVES[b.narrative].label],
     ["Format", b.format === "reel" ? "Reel, vertical" : "YouTube, 16:9"],
     ["Length", `${minutesLabel(b.minutes)}, about ${p.budget.toLocaleString("en-GB")} words at ${p.wpm} words a minute`],
-    ["Kind", b.factual ? "True story, fact-checked" : "Fiction"],
+    ["Kind", b.lecture ? "Lecture explainer, checked against the lecture only" : b.factual ? "True story, fact-checked" : "Fiction"],
+    ...(b.lecture ? ([["Lecture", `${b.lecture.file}, ${b.lecture.words.toLocaleString("en-GB")} words over ${b.lecture.sections} ${b.lecture.sections === 1 ? "section" : "pages or slides"}`]] as [string, string][]) : []),
     ["Written", ago(b.createdAt)],
     ...(b.notes ? ([["Direction", b.notes]] as [string, string][]) : []),
   ];

@@ -436,6 +436,77 @@ problem, the hook and the montage's angle (speed, design, "one system").
 
 ---
 
+## Kagu Learn (brief `group: "learn"`)
+
+The brief carries `lecture`: the text of a lecture file Majed sent (slides,
+notes or a chapter), with a mark before every page or slide (`[page 3]`,
+`[slide 12]`). The video explains that lecture to a viewer who has not read
+it, so that they come away understanding it. It is still a story: the same
+loops, the same voice, the same retention rules. What changes is where the
+facts come from and how long it runs.
+
+**The lecture is the only source.** Every fact, definition, number, name,
+date, formula, example and step in the narration comes from `lecture.text`.
+Not from what you know, not from the web, even when you are sure. If the
+lecture doesn't say it, the video doesn't say it. The fact-checker will hold
+every line against the lecture text, and anything it can't find there blocks
+the script. You may explain in your own plain words (that is the job), use an
+everyday comparison to make an idea land, and say a formula out loud in
+words, as long as nothing in the explanation adds a fact the lecture lacks.
+An analogy is a picture, not a claim: "think of it like a queue at a bakery"
+is fine; "this is why banks use it" is a fact and needs the lecture.
+
+**Cover the material, in an order that teaches.** Every important idea in
+the lecture gets explained; nothing is skipped because it is hard. Follow
+the lecture's own order unless another order teaches better (build the
+simple idea before the one that rests on it). Definitions come before they
+are used.
+
+**The story thread.** Pick one thread that carries the whole explanation and
+keep it from the hook to the last line, so the video flows instead of
+reading out slide after slide:
+
+- a puzzle the lecture answers ("Why does ice float when almost every other
+  solid sinks?"),
+- a problem someone has to solve with the lecture's ideas, step by step,
+- or the path of one thing through the system the lecture describes.
+
+Keep the cast tiny (a learner, a worked example, a thing that moves) and
+keep it drawable. Don't invent historical people or events to dress it up:
+a made-up character in an obvious example is fine ("say you run a small
+shop"), a made-up fact about the real world is not.
+
+**How the loop beats teach.**
+
+| Beat | In a lecture video |
+| --- | --- |
+| Stakes | Why this idea matters to the viewer or to the example, now. |
+| Big question | The question the next idea answers. Specific, guessable, never yes/no. |
+| Plant | A detail from the lecture shown early, before the viewer knows it matters: a number, a term, a step. |
+| Head fake | The tempting wrong answer (the obvious guess, a common mix-up), then what the lecture actually says. Both sides are fair only if the lecture backs the right one. |
+| Rehook | The answer opens the next question: what the idea makes possible, or where it breaks. |
+
+The `endingTwist` and every loop's head fake rest on the lecture: `actual`
+is something the lecture says. The `expected` side is a natural wrong guess;
+never present it as true.
+
+**Length follows the material.** `wordBudget` in the brief is a first
+estimate from the lecture's size, not a cap. In the loop map, give each loop
+the words its ideas need to be explained clearly, one chapter loop per
+45–90 seconds as usual, and let the total land where the material needs it:
+over the estimate when the lecture is dense, under it when it is thin. Never
+pad to reach a number and never cut an idea to save time. The loop map's
+total becomes the video's length. In `narration`, keep to the loop map's
+budgets as usual.
+
+**Voice.** All the voice rules hold: one breath per line, numbers and symbols
+spelled out as spoken ("x squared plus two x", "forty percent"), no
+abbreviations (say what an acronym stands for the first time, then the
+acronym spelled as it is said). A term the lecture introduces is said the
+way the lecture writes it, so the viewer can find it in their notes.
+
+---
+
 ## This run
 
 $ARGUMENTS

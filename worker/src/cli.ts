@@ -2,6 +2,7 @@
  * The story engine without the UI.
  *
  *   pnpm story new "<sentence>" --type <narrative> --format youtube|reel --minutes N [--wpm 170] [--true|--fiction] [--notes "…"] [--id <id>]
+ *   pnpm story learn <lecture file> ["<focus>"] [--minutes N] [--notes "…"]   Kagu Learn: explain a lecture; facts checked against it only
  *   pnpm story pick <id> <A|B|C> [--force]        loop map + narration, then the checker
  *   pnpm story check <id>                         loop checker; writes projects/<id>/tension.svg
  *   pnpm story review <id> [--force] [--no-fix]   fact-check + critic in parallel; a failed review sends flagged lines to be rewritten
@@ -17,10 +18,12 @@
 import { storyPaths } from "@studio/project";
 import { NARRATIVES, allLines, budgetOf, type Comment, type StepName } from "@studio/schema";
 import { formatReport, tensionGraph, tensionSvg } from "@studio/story";
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { basename } from "node:path";
 import { BusyError, withLock } from "./lock";
+import { LectureError } from "./lecture";
 import { check, decide, fix, lock, readHistory, review, rewrite, unlock } from "./review";
-import { StoryError, createProject, generateOptions, listProjects, pickOption, readBrief, readComments, readLoopMap, readNarration, readOptions, readPick, writeStory, type Progress } from "./story";
+import { StoryError, createLectureProject, createProject, generateOptions, listProjects, pickOption, readBrief, readComments, readLoopMap, readNarration, readOptions, readPick, writeStory, type Progress } from "./story";
 import { byStep, readUsage, totals, type UsageTotals } from "./usage";
 import { storyboard } from "./storyboard";
 import { storyboardPaths } from "@studio/project";
@@ -140,6 +143,26 @@ const need = (n: number, usage: string) => {
 
 try {
   switch (command) {
+    case "learn": {
+      need(1, `pnpm story learn <lecture.pdf|.pptx|.docx|.txt|.md> ["<what to focus on>"] [--minutes N] [--notes "..."] [--id <id>]`);
+      const file = positional[0]!;
+      if (!existsSync(file)) fail(`there is no file "${file}"`);
+      const brief = await createLectureProject(
+        {
+          narrative: "lecture",
+          ...(positional[1] ? { sentence: positional[1] } : {}),
+          ...(flag("minutes") ? { minutes: Number(flag("minutes")) } : {}),
+          ...(flag("wpm") ? { wpm: Number(flag("wpm")) } : {}),
+          ...(flag("notes") ? { notes: flag("notes") } : {}),
+          ...(flag("id") ? { id: flag("id") } : {}),
+        },
+        { name: basename(file), bytes: readFileSync(file) },
+      );
+      console.log(`✓ project ${brief.id}: Kagu Learn, ${brief.lecture!.words} lecture words → about ${brief.minutes} min to start (${budgetOf(brief)} words at ${brief.wpm} wpm); the loop map sets the final length. Facts are checked against the lecture only.`);
+      await locked(`story learn ${brief.id}`, () => generateOptions(brief.id, { progress: progress() }));
+      printOptions(brief.id);
+      break;
+    }
     case "new": {
       need(1, `pnpm story new "<sentence>" --type <${Object.keys(NARRATIVES).join("|")}> --format youtube|reel --minutes N`);
       const type = flag("type") ?? fail("--type is required");
@@ -289,7 +312,7 @@ try {
       process.exitCode = command ? 1 : 0;
   }
 } catch (e) {
-  if (e instanceof StoryError || e instanceof BusyError) fail(e.message);
+  if (e instanceof StoryError || e instanceof BusyError || e instanceof LectureError) fail(e.message);
   if ((e as Error).name === "ClaudeGate") fail(`${(e as Error).message}\n  Nothing was saved for this step; run the same command again later.`);
   if ((e as Error).name === "ValidationError" || (e as Error).name === "ClaudeError") fail((e as Error).message);
   throw e;
@@ -299,6 +322,7 @@ function readFileHeader(): string {
   return `Story engine commands:
 
   pnpm story new "<sentence>" --type <narrative> --format youtube|reel --minutes N [--wpm 170] [--true|--fiction] [--notes "…"]
+  pnpm story learn <lecture.pdf|.pptx|.docx|.txt|.md> ["<focus>"] [--minutes N] [--notes "…"]
   pnpm story pick <id> <A|B|C> [--force]
   pnpm story check <id>
   pnpm story review <id> [--force] [--no-fix]

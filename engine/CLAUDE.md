@@ -122,3 +122,11 @@ withheld, when it's revealed), not from changing what happened. Don't put
 invented words in a real person's mouth; paraphrase ("he told reporters he
 never saw it coming"). If you're not sure something is true, leave it out.
 The fact-checker will search the web for every claim.
+
+## Lecture videos (Kagu Learn)
+
+A brief with `group: "learn"` explains a lecture Majed sent; its text is in
+the brief as `lecture.text`. That text is the only source of facts: nothing
+from memory, nothing from the web. The fact-checker holds every line against
+the lecture and nothing else. The length is not fixed: the video runs as
+long as the material needs (write-story, Kagu Learn).

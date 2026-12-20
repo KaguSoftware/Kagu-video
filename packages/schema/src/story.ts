@@ -66,6 +66,7 @@ export const Format = z.enum(["youtube", "reel"]);
 export const NARRATIVE_GROUPS = {
   story: { label: "Story", hint: "A narrated story for the channel: true, historical or made up." },
   brand: { label: "Self-branding", hint: "Videos about Kagu: the Kagu mark talks with a client and shows the work." },
+  learn: { label: "Kagu Learn", hint: "Send a lecture file. Claude explains it as one flowing story, and every fact is checked against your lecture only." },
 } as const;
 export type NarrativeGroup = keyof typeof NARRATIVE_GROUPS;
 
@@ -82,10 +83,17 @@ export const NARRATIVES = {
   showcase: { group: "brand", label: "Project showcase", factual: false, hint: "A client asks for something, Kagu shows the real thing it built, in fast cuts. The ad." },
   explainer: { group: "brand", label: "Explainer", factual: false, hint: "Kagu explains one tech idea to a client in plain words, with the work as proof." },
   brand_story: { group: "brand", label: "Brand story", factual: false, hint: "Who Kagu is and how it works, told through one client's question." },
+  lecture: { group: "learn", label: "Lecture explainer", factual: true, hint: "Your lecture, explained in plain words with a story thread. Facts come from the lecture file and nothing else." },
 } as const satisfies Record<string, { group: NarrativeGroup; label: string; factual: boolean; hint: string }>;
 
 /** Self-branding narratives are dialogues (speakers kagu and client) and may use showcase scenes. */
 export const isBrand = (n: NarrativeId) => NARRATIVES[n].group === "brand";
+/**
+ * Kagu Learn videos explain an uploaded lecture file (story/lecture.txt). Their facts are checked against that
+ * file only, never the web, and their length follows the material: no upper limit (LECTURE_MIN_MINUTES is the floor).
+ */
+export const isLecture = (n: NarrativeId) => NARRATIVES[n].group === "learn";
+export const LECTURE_MIN_MINUTES = 2;
 
 /** The speaking rate a new brief is budgeted at: the ad read is faster (docs/ADS.md). */
 export const defaultWpm = (n: NarrativeId) => (isBrand(n) ? AD_WPM : DEFAULT_WPM);
@@ -128,9 +136,26 @@ export const Brief = z
     notes: z.string().max(2000).default(""),
     /** Who wrote the words: "claude" (options, loop map, narration) or "mine" (Majed pasted his own script; story/source.txt). */
     origin: z.enum(["claude", "mine"]).default("claude"),
+    /** Kagu Learn: the lecture file it explains (story/lecture.txt holds its text, with page or slide marks). */
+    lecture: z
+      .strictObject({
+        file: z.string().min(1),
+        words: z.int().nonnegative(),
+        sections: z.int().nonnegative(),
+        /** The length the material suggested at upload (minutes). `minutes` then follows the loop map, which may stretch it. */
+        estimate: z.number().positive(),
+      })
+      .nullable()
+      .default(null),
     createdAt: z.iso.datetime(),
   })
   .superRefine((b, ctx) => {
+    if (isLecture(b.narrative)) {
+      // the length follows the lecture: a floor, no ceiling
+      if (b.minutes < LECTURE_MIN_MINUTES) ctx.addIssue({ code: "custom", path: ["minutes"], message: `a lecture video is at least ${LECTURE_MIN_MINUTES} minutes; got ${b.minutes}` });
+      if (b.format !== "youtube") ctx.addIssue({ code: "custom", path: ["format"], message: "a lecture video is a YouTube video (16:9)" });
+      return;
+    }
     const { min, max } = FORMAT_MINUTES[b.format];
     if (b.minutes < min || b.minutes > max) {
       ctx.addIssue({ code: "custom", path: ["minutes"], message: `a ${b.format} story is ${min}–${max} minutes; got ${b.minutes}` });
@@ -219,7 +244,8 @@ export const LoopMapOutput = z
       question: z.string().min(1),
       headFake: HeadFake.describe("The ending twist"),
     }),
-    loops: z.array(LoopPlan).min(2).max(16),
+    // up to 80: a long lecture needs one chapter loop per 45–90 s with no length cap; stories are budgeted far below
+    loops: z.array(LoopPlan).min(2).max(80),
     plants: z.array(Plant).min(1),
   })
   .superRefine((m, ctx) => {
@@ -359,14 +385,25 @@ export const ProposalLine = z.strictObject({
 });
 export type ProposalLine = z.infer<typeof ProposalLine>;
 
+/** Where in the lecture a claim stands: the page or slide mark and the lecture's own words, copied exactly. */
+export const Evidence = z.strictObject({
+  where: z.string().describe('The mark the passage sits under in the lecture text, e.g. "page 3" or "slide 12"'),
+  quote: z.string().min(1).describe("The lecture's own words that support or contradict the claim, copied exactly (a short passage)"),
+});
+export type Evidence = z.infer<typeof Evidence>;
+
 export const FactClaim = z.strictObject({
   id: z.string().regex(/^C\d+$/, 'claim ids look like "C3"'),
   lineIds: z.array(StoryLineId).min(1),
   claim: z.string().min(1).describe("The factual claim, restated plainly"),
-  verdict: z.enum(["confirmed", "wrong", "unverifiable"]),
+  verdict: z
+    .enum(["confirmed", "wrong", "unverifiable", "unsupported"])
+    .describe('facts mode: confirmed, wrong or unverifiable. lecture mode: confirmed, wrong (the lecture says otherwise) or unsupported (the lecture does not say it)'),
   correction: z.string().describe('What is actually true, for "wrong"; "" otherwise'),
   proposal: z.array(ProposalLine).describe('For "wrong": the affected lines rewritten to be true (same ids). [] otherwise'),
-  sources: z.array(Source).describe("Pages that confirm or correct the claim"),
+  sources: z.array(Source).describe("Pages that confirm or correct the claim (facts mode); [] in lecture mode"),
+  // default: fact checks saved before lecture mode existed have none (the JSON Schema still requires it: io "output")
+  evidence: z.array(Evidence).default([]).describe("lecture mode: the lecture passages that back or contradict the claim. [] in other modes"),
   note: z.string().describe("Anything the editor should know (disputed figures, rounding); may be empty"),
 });
 
@@ -384,14 +421,24 @@ export const ConsistencyIssue = z.strictObject({
 
 export const FactCheckOutput = z
   .strictObject({
-    mode: z.enum(["facts", "consistency"]),
+    mode: z.enum(["facts", "consistency", "lecture"]),
     claims: z.array(FactClaim),
     issues: z.array(ConsistencyIssue),
+    plainLines: z.array(StoryLineId).default([]).describe("lecture mode: every line that states no fact (pure story or transition). [] in other modes"),
     summary: z.string().min(1),
   })
   .superRefine((f, ctx) => {
+    const lecture = f.mode === "lecture";
     f.claims.forEach((c, i) => {
       const at = (key: string) => ["claims", i, key];
+      if (lecture) {
+        if (c.verdict === "unverifiable") ctx.addIssue({ code: "custom", path: at("verdict"), message: `claim ${c.id}: lecture mode has no "unverifiable"; a claim the lecture doesn't make is "unsupported"` });
+        if ((c.verdict === "confirmed" || c.verdict === "wrong") && !c.evidence.length) ctx.addIssue({ code: "custom", path: at("evidence"), message: `claim ${c.id} is marked ${c.verdict} but quotes no lecture passage` });
+        if (c.verdict === "wrong" && !c.correction.trim()) ctx.addIssue({ code: "custom", path: at("correction"), message: `claim ${c.id} is marked wrong but has no correction` });
+        if (c.verdict === "wrong" && !c.proposal.length) ctx.addIssue({ code: "custom", path: at("proposal"), message: `claim ${c.id} is marked wrong but proposes no rewrite` });
+        return;
+      }
+      if (c.verdict === "unsupported") ctx.addIssue({ code: "custom", path: at("verdict"), message: `claim ${c.id}: "unsupported" is for lecture mode only` });
       if (c.verdict === "wrong") {
         if (!c.correction.trim()) ctx.addIssue({ code: "custom", path: at("correction"), message: `claim ${c.id} is marked wrong but has no correction` });
         if (!c.sources.length) ctx.addIssue({ code: "custom", path: at("sources"), message: `claim ${c.id} is marked wrong but has no source URL` });
@@ -479,7 +526,7 @@ export const ReviewRound = z.strictObject({
   round: z.int().positive(),
   at: z.iso.datetime(),
   factual: z.boolean(),
-  facts: z.strictObject({ confirmed: z.int(), wrong: z.int(), unverifiable: z.int(), issues: z.int() }),
+  facts: z.strictObject({ confirmed: z.int(), wrong: z.int(), unverifiable: z.int(), issues: z.int(), unsupported: z.int().default(0) }),
   scores: z.array(LoopScore),
   /** Mean of all loop scores, 1–5. */
   mean: z.number(),

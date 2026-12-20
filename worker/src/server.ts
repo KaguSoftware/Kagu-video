@@ -11,7 +11,7 @@
  * zod.
  */
 import { REPO_DIR, projectPaths, projectsDir, readJson, readVoice, storyPaths, storyboardPaths, writeJson } from "@studio/project";
-import { CastId, CastMember, FactCheckOutput, Format, FxPreset, MixResult, NarrativeId, SceneFile, ScriptFile, Speaker, budgetOf, voiceFor, voiceIdOf } from "@studio/schema";
+import { CastId, CastMember, FactCheckOutput, Format, FxPreset, MixResult, NarrativeId, SceneFile, ScriptFile, Speaker, budgetOf, isLecture, voiceFor, voiceIdOf } from "@studio/schema";
 import { pathToFileURL } from "node:url";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { createReadStream, existsSync, statSync } from "node:fs";
@@ -20,7 +20,7 @@ import { z } from "zod";
 import { JobQueue, type JobKind, type Runner } from "./queue";
 import { check, decide, fix, lock, readHistory, review, rewrite, saveNarration, unlock } from "./review";
 import { importScript, logPrompt, readPrompts, reviseScript, undoPrompt } from "./prompt";
-import { StoryError, createProject, generateOptions, listProjects, pickOption, readBrief, readComments, readLoopMap, readNarration, readOptions, readPick, readSteps, writeStory } from "./story";
+import { StoryError, createLectureProject, createProject, generateOptions, listProjects, pickOption, readBrief, readComments, readLoopMap, readNarration, readOptions, readPick, readSteps, writeStory } from "./story";
 import { byStep, readUsage, totals } from "./usage";
 import { readScenes, readStoryboard, storyboard } from "./storyboard";
 import { runMixAsync } from "./mix";
@@ -34,6 +34,7 @@ import { voiceRoutes } from "./voices-api";
 import { shotRoutes, shotRunners } from "./custom-shots-api";
 import { editorRequest } from "./editor-api";
 import { guard } from "./access";
+import { LECTURE_TYPES, LectureError, MAX_LECTURE_BYTES } from "./lecture";
 
 const PORT = Number(process.env.STUDIO_WORKER_PORT ?? 8768);
 
@@ -222,6 +223,13 @@ const NewProject = z.strictObject({
   wpm: z.number().min(100).max(240).optional(),
   factual: z.boolean().optional(),
   notes: z.string().max(2000).optional(),
+  /** Kagu Learn: the lecture file, as sent (base64). The video explains it; its facts are checked against it alone. */
+  lecture: z
+    .strictObject({
+      name: z.string().trim().min(1).max(200).refine((n) => (LECTURE_TYPES as readonly string[]).includes(n.slice(n.lastIndexOf(".")).toLowerCase()), `send a ${LECTURE_TYPES.join(", ")} file`),
+      data: z.base64().max(Math.ceil((MAX_LECTURE_BYTES * 4) / 3) + 4, `the lecture file is over ${MAX_LECTURE_BYTES / 1024 / 1024} MB`),
+    })
+    .optional(),
 });
 const Force = z.strictObject({ force: z.boolean().optional() });
 
@@ -235,8 +243,21 @@ const routes: Route[] = [
     /^\/projects$/,
     async (req) => {
       const b = await body(req, NewProject);
-      if (!b.script && (!b.sentence || b.minutes === undefined)) throw new HttpError(400, "a premise and a length, or your own script");
-      const brief = createProject(b);
+      if (b.lecture) {
+        if (b.script) throw new HttpError(400, "send a lecture file or your own script, not both");
+        const { lecture, script: _s, format: _f, ...rest } = b;
+        let brief;
+        try {
+          brief = await createLectureProject(rest, { name: lecture.name, bytes: Buffer.from(lecture.data, "base64") });
+        } catch (e) {
+          if (e instanceof LectureError) throw new HttpError(400, e.message);
+          throw e;
+        }
+        return { brief, job: enqueue(brief.id, "options", `master loop options for ${brief.id}`) };
+      }
+      if (!b.script && (!b.sentence || b.minutes === undefined)) throw new HttpError(400, "a premise and a length, your own script, or a lecture file");
+      if (isLecture(b.narrative)) throw new HttpError(400, "a lecture video needs the lecture file");
+      const brief = createProject({ ...b, lecture: null });
       const job = b.script ? enqueue(brief.id, "import", `lay out your script for ${brief.id}`) : enqueue(brief.id, "options", `master loop options for ${brief.id}`);
       return { brief, job };
     },

@@ -5,7 +5,8 @@
       "type": "string",
       "enum": [
         "facts",
-        "consistency"
+        "consistency",
+        "lecture"
       ]
     },
     "claims": {
@@ -35,8 +36,10 @@
             "enum": [
               "confirmed",
               "wrong",
-              "unverifiable"
-            ]
+              "unverifiable",
+              "unsupported"
+            ],
+            "description": "facts mode: confirmed, wrong or unverifiable. lecture mode: confirmed, wrong (the lecture says otherwise) or unsupported (the lecture does not say it)"
           },
           "correction": {
             "type": "string",
@@ -83,7 +86,31 @@
               ],
               "additionalProperties": false
             },
-            "description": "Pages that confirm or correct the claim"
+            "description": "Pages that confirm or correct the claim (facts mode); [] in lecture mode"
+          },
+          "evidence": {
+            "default": [],
+            "description": "lecture mode: the lecture passages that back or contradict the claim. [] in other modes",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "where": {
+                  "type": "string",
+                  "description": "The mark the passage sits under in the lecture text, e.g. \"page 3\" or \"slide 12\""
+                },
+                "quote": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The lecture's own words that support or contradict the claim, copied exactly (a short passage)"
+                }
+              },
+              "required": [
+                "where",
+                "quote"
+              ],
+              "additionalProperties": false
+            }
           },
           "note": {
             "type": "string",
@@ -98,6 +125,7 @@
           "correction",
           "proposal",
           "sources",
+          "evidence",
           "note"
         ],
         "additionalProperties": false
@@ -180,6 +208,15 @@
         "additionalProperties": false
       }
     },
+    "plainLines": {
+      "default": [],
+      "description": "lecture mode: every line that states no fact (pure story or transition). [] in other modes",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^L\\d+\\.\\d+$"
+      }
+    },
     "summary": {
       "type": "string",
       "minLength": 1
@@ -189,6 +226,7 @@
     "mode",
     "claims",
     "issues",
+    "plainLines",
     "summary"
   ],
   "additionalProperties": false

@@ -37,7 +37,7 @@ describe("self-branding", () => {
   });
 
   it("tells the writer who Kagu is and what work it can show, only for self-branding briefs", () => {
-    const base = { version: 1 as const, id: "x", sentence: "A padel club wants bookings on phones.", factual: false, format: "reel" as const, minutes: 1.25, wpm: 170, notes: "", origin: "claude" as const, createdAt: "2026-11-28T00:00:00.000Z" };
+    const base = { version: 1 as const, id: "x", sentence: "A padel club wants bookings on phones.", factual: false, format: "reel" as const, minutes: 1.25, wpm: 170, notes: "", origin: "claude" as const, lecture: null, createdAt: "2026-11-28T00:00:00.000Z" };
     const brand = briefForClaude({ ...base, narrative: "showcase" });
     expect(brand.group).toBe("brand");
     expect(brand).toHaveProperty("kagu.address");

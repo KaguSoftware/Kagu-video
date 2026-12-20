@@ -7,7 +7,7 @@ function cell(n: number) {
 }
 
 /** Critic scores per loop, round by round, so the effect of fixes is visible. */
-export function ReviewScores({ history, compact = false }: { history: ReviewRound[]; compact?: boolean }) {
+export function ReviewScores({ history, compact = false, lecture = false }: { history: ReviewRound[]; compact?: boolean; lecture?: boolean }) {
   const rounds = compact ? history.slice(-2) : history;
   const loops = [...new Set(rounds.flatMap((r) => r.scores.map((s) => s.loopId)))];
   const last = history.at(-1);
@@ -19,7 +19,11 @@ export function ReviewScores({ history, compact = false }: { history: ReviewRoun
         {" · "}mean <span className="tabular text-text">{last.mean.toFixed(2)}</span>/5
         {history.length > 1 && <span className="tabular"> (was {history.at(-2)!.mean.toFixed(2)})</span>}
         {" · "}
-        {last.factual ? `${last.facts.confirmed} facts confirmed, ${last.facts.wrong} wrong, ${last.facts.unverifiable} unverifiable` : `${last.facts.issues} consistency issue${last.facts.issues === 1 ? "" : "s"}`}
+        {last.factual
+          ? lecture
+            ? `${last.facts.confirmed} facts found in the lecture, ${last.facts.wrong} wrong, ${last.facts.unsupported} not in the lecture`
+            : `${last.facts.confirmed} facts confirmed, ${last.facts.wrong} wrong, ${last.facts.unverifiable} unverifiable`
+          : `${last.facts.issues} consistency issue${last.facts.issues === 1 ? "" : "s"}`}
       </p>
       <div className="overflow-x-auto">
         <table className="tabular w-full text-sm">

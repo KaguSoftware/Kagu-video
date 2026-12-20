@@ -72,9 +72,9 @@ describe("NarrationOutput", () => {
 });
 
 describe("FactCheckOutput", () => {
-  const claim = (over: Record<string, unknown> = {}) => ({ id: "C1", lineIds: ["L1.1"], claim: "c", verdict: "wrong", correction: "", proposal: [], sources: [], note: "", ...over });
+  const claim = (over: Record<string, unknown> = {}) => ({ id: "C1", lineIds: ["L1.1"], claim: "c", verdict: "wrong", correction: "", proposal: [], sources: [], evidence: [], note: "", ...over });
   it("needs a correction, a source and a rewrite for a wrong fact", () => {
-    const m = messages(FactCheckOutput.safeParse({ mode: "facts", claims: [claim()], issues: [], summary: "s" }));
+    const m = messages(FactCheckOutput.safeParse({ mode: "facts", claims: [claim()], issues: [], plainLines: [], summary: "s" }));
     expect(m).toEqual(["claim C1 is marked wrong but has no correction", "claim C1 is marked wrong but has no source URL", "claim C1 is marked wrong but proposes no rewrite"]);
   });
   it("reads consistency issues from before severity existed as major", () => {
@@ -84,7 +84,7 @@ describe("FactCheckOutput", () => {
 
   it("accepts a sourced correction", () => {
     const ok = claim({ correction: "It was 1912.", sources: [{ url: "https://example.org/a", title: "A" }], proposal: [{ id: "L1.1", text: "In 1912, …" }] });
-    expect(FactCheckOutput.safeParse({ mode: "facts", claims: [ok], issues: [], summary: "s" }).success).toBe(true);
+    expect(FactCheckOutput.safeParse({ mode: "facts", claims: [ok], issues: [], plainLines: [], summary: "s" }).success).toBe(true);
   });
 });
 

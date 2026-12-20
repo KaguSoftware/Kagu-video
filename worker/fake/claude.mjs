@@ -74,12 +74,14 @@ function options() {
 function loopmap() {
   const { brief } = input;
   const n = brief.format === "reel" ? 3 : 6;
-  const each = Math.floor(brief.wordBudget / n);
+  // "lecture-stretch": the material needs half again the first estimate (a lecture video's length follows the material)
+  const total = mode === "lecture-stretch" && brief.lecture ? Math.round(brief.wordBudget * 1.5) : brief.wordBudget;
+  const each = Math.floor(total / n);
   const loops = Array.from({ length: n }, (_, i) => ({
     id: `L${i + 1}`, level: brief.format === "reel" ? "micro" : "chapter", title: `Loop ${i + 1}`,
     stakes: { type: "at_risk", text: `The oil runs lower, stage ${i + 1}.` }, question: `Where does the oil go in part ${i + 1}?`,
     headFake: { expected: "the assistant took it", actual: "it was the keeper", plantIds: [`P${i + 1}`] },
-    rehook: "And then he finds footprints that aren't his.", wordBudget: i === n - 1 ? brief.wordBudget - each * (n - 1) : each,
+    rehook: "And then he finds footprints that aren't his.", wordBudget: i === n - 1 ? total - each * (n - 1) : each,
   }));
   const plants = loops.map((l, i) => ({ id: `P${i + 1}`, loopId: l.id, detail: "Muddy boots by the bed.", paysOffIn: l.id }));
   if (mode === "leak-once" && !isRetry) loops[0].headFake.plantIds = [`P${n}`];
@@ -128,20 +130,40 @@ function factcheck() {
   const lines = unlockedLines();
   const a = lines[0];
   const b = lines[1] ?? lines[0];
+  if (input.brief.lecture) {
+    // lecture mode: quotes from the lecture text; "lecture-bad-quote" quotes words the lecture doesn't have
+    const text = input.brief.lecture.text;
+    const first = text.split("\n").find((l) => l.trim() && !/^\[(page|slide|section) \d+\]$/.test(l.trim())).trim();
+    const quote = mode === "lecture-bad-quote" && !isRetry ? "words that are nowhere in the lecture" : first.split(" ").slice(0, 6).join(" ");
+    const all = input.narration.loops.flatMap((l) => l.lines);
+    // "lecture-gap" leaves the last line unchecked, every time
+    const skip = mode === "lecture-gap" ? all.at(-1).id : null;
+    return {
+      mode: "lecture",
+      claims: [
+        { id: "C1", lineIds: [a.id], claim: "The lecture's opening idea.", verdict: "confirmed", correction: "", proposal: [], sources: [], evidence: [{ where: "page 1", quote }], note: "" },
+        { id: "C2", lineIds: [b.id], claim: "A fact the lecture does not make.", verdict: "unsupported", correction: "", proposal: [{ id: b.id, text: "The notes say only what they say." }], sources: [], evidence: [], note: "" },
+      ],
+      issues: [],
+      plainLines: all.map((l) => l.id).filter((id) => id !== a.id && id !== b.id && id !== skip),
+      summary: "Two claims: one confirmed in the lecture, one not in it.",
+    };
+  }
   if (input.brief.factual) {
     return {
       mode: "facts",
       claims: [
-        { id: "C1", lineIds: [a.id], claim: "The lamp burned whale oil.", verdict: "confirmed", correction: "", proposal: [], sources: [{ url: "https://example.org/lamps", title: "Lighthouse lamps" }], note: "" },
-        { id: "C2", lineIds: [b.id], claim: "The lighthouse was built in eighteen ninety.", verdict: "wrong", correction: "It was built in eighteen seventy-two.", proposal: [{ id: b.id, text: "The lighthouse went up in eighteen seventy-two." }], sources: [{ url: "https://example.org/history", title: "History of the light" }], note: "" },
-        { id: "C3", lineIds: [a.id], claim: "The keeper served forty years.", verdict: "unverifiable", correction: "", proposal: [], sources: [], note: "No record found." },
+        { id: "C1", lineIds: [a.id], claim: "The lamp burned whale oil.", verdict: "confirmed", correction: "", proposal: [], sources: [{ url: "https://example.org/lamps", title: "Lighthouse lamps" }], evidence: [], note: "" },
+        { id: "C2", lineIds: [b.id], claim: "The lighthouse was built in eighteen ninety.", verdict: "wrong", correction: "It was built in eighteen seventy-two.", proposal: [{ id: b.id, text: "The lighthouse went up in eighteen seventy-two." }], sources: [{ url: "https://example.org/history", title: "History of the light" }], evidence: [], note: "" },
+        { id: "C3", lineIds: [a.id], claim: "The keeper served forty years.", verdict: "unverifiable", correction: "", proposal: [], sources: [], evidence: [], note: "No record found." },
       ],
       issues: [],
+      plainLines: [],
       summary: "Three claims: one confirmed, one wrong, one unverifiable.",
     };
   }
   return {
-    mode: "consistency", claims: [],
+    mode: "consistency", claims: [], plainLines: [],
     issues: [{ id: "K1", lineIds: [a.id, b.id], kind: "timeline", severity: "major", issue: `${a.id} says midnight; ${b.id} says dawn.`, proposal: [{ id: b.id, text: "Still midnight. The stairs creak." }] }],
     summary: "One timeline slip.",
   };

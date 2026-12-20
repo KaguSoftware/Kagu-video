@@ -1,6 +1,6 @@
 ---
 name: fact-check
-description: Checks a narration script. True stories - every factual claim checked with web search, verdicts confirmed / wrong (with correction and source) / unverifiable. Fiction - internal consistency (names, timeline, world rules, logic, fair twists). Returns the fact-check JSON.
+description: Checks a narration script. True stories - every factual claim checked with web search, verdicts confirmed / wrong (with correction and source) / unverifiable. Lecture videos (Kagu Learn) - every line checked against the lecture text only, with the lecture's words quoted. Fiction - internal consistency (names, timeline, world rules, logic, fair twists). Returns the fact-check JSON.
 ---
 
 # fact-check
@@ -12,6 +12,55 @@ proposed rewrites must follow.
 
 The arguments (at the end of this file) hold the brief (with `factual`),
 the loop map and the narration lines, with ids and lock flags.
+
+Pick the mode from the brief:
+
+- `group` is `"learn"` (the brief has a `lecture`): `mode: "lecture"`.
+- otherwise `factual` true: `mode: "facts"`; `factual` false: `mode: "consistency"`.
+
+Outside lecture mode, `evidence` is `[]` on every claim and `plainLines` is `[]`.
+
+## If the brief is a lecture video: `mode: "lecture"`
+
+The video explains the lecture in `brief.lecture.text`. That text is your
+**only** source. You have no web search, and you must not use what you
+know: a claim that is true in the world but absent from the lecture is
+`unsupported`. Majed needs every fact backed by his lecture notes.
+
+1. **Go through every line**, in order. Each line either states something
+   (a fact, definition, number, name, step, cause, comparison presented as
+   fact) or it doesn't (pure story, a question to the viewer, a transition,
+   an obvious analogy). Every line id must end up in exactly one place: in
+   the `lineIds` of a claim, or in `plainLines`. Code checks this.
+2. **One claim per fact**, restated plainly in `claim`, with every line that
+   states it in `lineIds`.
+3. **Find it in the lecture** and quote it in `evidence`: `where` is the
+   mark the passage sits under (`"page 3"`, `"slide 12"`), `quote` is the
+   lecture's own words, **copied exactly**, a short passage (a phrase to two
+   sentences). Code looks for every quote in the lecture text; a quote it
+   can't find counts for nothing and the claim is flagged. Don't fix the
+   lecture's typos or wording in a quote.
+4. **Verdict:**
+   - `confirmed`: the lecture says it (a faithful paraphrase or a number
+     spelled out as words counts). At least one `evidence` quote.
+   - `wrong`: the lecture says otherwise. `evidence` quotes what it says,
+     `correction` says what is true per the lecture, and `proposal`
+     rewrites the lines to match the lecture.
+   - `unsupported`: the lecture doesn't say it, either way. `evidence` is
+     `[]` (or the nearest passage, if it shows the gap). `proposal`
+     rewrites the lines to say only what the lecture supports, or to keep
+     the story beat with no fact in it. Leave `proposal` empty only if the
+     line is locked.
+   No `unverifiable` in this mode, and `sources` is `[]`.
+5. **Analogies and examples.** An everyday comparison that only pictures an
+   idea is a plain line. If it slips in a fact ("which is why phones use
+   it"), that fact is a claim like any other.
+6. List internal contradictions in `issues` as in consistency mode
+   (below), each with a `severity`.
+
+`summary`: e.g. "Forty-one lines: twenty-eight claims, twenty-five confirmed
+in the lecture, one wrong (the lecture says three stages, not four), two not
+in the lecture; thirteen plain story lines."
 
 ## If `factual` is true: `mode: "facts"`
 

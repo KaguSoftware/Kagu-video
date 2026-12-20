@@ -39,6 +39,19 @@ describe("worker API", () => {
     expect(r.data.error).toMatch(/unknown narrative "romcom"/);
   });
 
+  it("starts a Kagu Learn video from a lecture file, and refuses one with no file or a file it can't read", async () => {
+    const notes = "Cell respiration\nGlycolysis splits one glucose molecule into two pyruvate molecules in the cytoplasm.\nIt makes a net gain of two ATP and needs no oxygen.\nThe Krebs cycle runs in the mitochondrial matrix and releases carbon dioxide.";
+    const created = await api<{ brief: { id: string; narrative: string; lecture: { file: string } }; job: Job }>("/projects", { body: { narrative: "lecture", format: "youtube", lecture: { name: "respiration.md", data: Buffer.from(notes).toString("base64") } } });
+    expect(created.status).toBe(200);
+    expect(created.data.brief).toMatchObject({ narrative: "lecture", lecture: { file: "respiration.md" } });
+    expect((await settle(created.data.job.id)).status).toBe("done");
+    const noFile = await api<{ error: string }>("/projects", { body: { sentence: "Explain my lecture on cells.", narrative: "lecture", format: "youtube", minutes: 10 } });
+    expect(noFile.status).toBe(400);
+    expect(noFile.data.error).toMatch(/needs the lecture file/);
+    const picture = await api<{ error: string }>("/projects", { body: { narrative: "lecture", format: "youtube", lecture: { name: "board.jpg", data: "aGk=" } } });
+    expect(picture.status).toBe(400);
+  });
+
   it("runs brief → options → pick → review → accept → lock as jobs, one at a time", async () => {
     const created = await api<{ brief: { id: string }; job: Job }>("/projects", { body: { sentence: "Two sisters inherit a clock that runs backwards.", narrative: "fable", format: "reel", minutes: 1.25 } });
     expect(created.status).toBe(200);

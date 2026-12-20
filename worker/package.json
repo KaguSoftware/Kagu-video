@@ -22,6 +22,8 @@
     "@studio/remotion": "workspace:*",
     "@studio/schema": "workspace:*",
     "@studio/story": "workspace:*",
+    "fflate": "0.8.4",
+    "unpdf": "3.1.0",
     "zod": "4.6.7"
   },
   "devDependencies": {

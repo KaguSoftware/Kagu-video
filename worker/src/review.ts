@@ -19,8 +19,11 @@ import {
   FactCheckOutput,
   NarrationFile,
   ReviewHistoryFile,
+  type Brief,
   allLines,
   budgetOf,
+  isLecture,
+  type Evidence,
   narrationToScript,
   type Comment,
   type CommentsFile,
@@ -32,6 +35,7 @@ import { createHash } from "node:crypto";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callStep } from "./call";
+import { findQuote, readLecture } from "./lecture";
 import { StoryError, briefForClaude, readBrief, readComments, readLoopMap, readNarration, readSteps, type RunOpts } from "./story";
 import { typicalDurationMs } from "./usage";
 
@@ -84,6 +88,67 @@ function lineChecks(n: NarrationFile) {
 
 export type ReviewResult = { round: ReviewRound; skipped: boolean; flagged: string[] };
 
+/** The fact-check mode a brief gets: a lecture video is checked against its lecture, a true story on the web, fiction for consistency. */
+export function factMode(brief: { narrative: Brief["narrative"]; factual: boolean }): FactCheckOutput["mode"] {
+  return isLecture(brief.narrative) ? "lecture" : brief.factual ? "facts" : "consistency";
+}
+
+/**
+ * Kagu Learn: what the lecture fact check got wrong that code can see. Every quote must be in the lecture text (the
+ * checker may not lean on anything else), and every line must be either covered by a claim or listed as a plain line.
+ */
+export function lectureProblems(lecture: string, n: NarrationFile, f: FactCheckOutput): string[] {
+  const errors: string[] = [];
+  for (const c of f.claims) {
+    c.evidence.forEach((e, i) => {
+      if (!findQuote(lecture, e.quote)) errors.push(`claim ${c.id}, evidence ${i + 1}: the quote "${e.quote.slice(0, 120)}" is not in the lecture text. Copy the lecture's words exactly, or mark the claim "unsupported"`);
+    });
+  }
+  const covered = new Set([...f.claims.flatMap((c) => c.lineIds), ...f.plainLines]);
+  const missing = allLines(n).map((l) => l.id).filter((l) => !covered.has(l));
+  if (missing.length) errors.push(`every line must be in a claim's lineIds or in plainLines; not checked: ${missing.join(", ")}`);
+  return errors;
+}
+
+/**
+ * Kagu Learn: holds the lecture check to the lecture. A quote that isn't in the lecture backs nothing, so its claim
+ * becomes "unsupported"; each quote's page or slide is taken from where code found it; a line nobody checked gets an
+ * "unsupported" claim of its own. What is left is true to the lecture or flagged.
+ */
+export function enforceLecture(lecture: string, n: NarrationFile, f: FactCheckOutput): FactCheckOutput {
+  const claims = f.claims.map((c) => {
+    const found: Evidence[] = [];
+    const lost: string[] = [];
+    for (const e of c.evidence) {
+      const at = findQuote(lecture, e.quote);
+      if (at) found.push({ where: at.where, quote: e.quote });
+      else lost.push(e.quote);
+    }
+    const unbacked = (c.verdict === "confirmed" || c.verdict === "wrong") && found.length === 0;
+    return {
+      ...c,
+      evidence: found,
+      verdict: unbacked ? ("unsupported" as const) : c.verdict,
+      correction: unbacked ? "" : c.correction,
+      note: [c.note, lost.length ? `Quoted words not found in the lecture: ${lost.map((q) => `"${q.slice(0, 80)}"`).join(", ")}.` : ""].filter(Boolean).join(" "),
+    };
+  });
+  const covered = new Set([...claims.flatMap((c) => c.lineIds), ...f.plainLines]);
+  let next = claims.reduce((m, c) => Math.max(m, Number(c.id.slice(1)) || 0), 0);
+  for (const line of allLines(n)) {
+    if (covered.has(line.id)) continue;
+    claims.push({ id: `C${++next}`, lineIds: [line.id], claim: line.text, verdict: "unsupported", correction: "", proposal: [], sources: [], evidence: [], note: "The fact check did not check this line against the lecture." });
+  }
+  return { ...f, claims };
+}
+
+/** Kagu Learn: line id → the lecture passages behind it, for the editor (review/lecture-trace.json). */
+export function lectureTrace(f: FactCheckOutput) {
+  const lines: Record<string, { claim: string; verdict: string; evidence: Evidence[] }[]> = {};
+  for (const c of f.claims) for (const l of c.lineIds) (lines[l] ??= []).push({ claim: c.claim, verdict: c.verdict, evidence: c.evidence });
+  return { version: 1 as const, plainLines: f.plainLines, lines };
+}
+
 export async function review(id: string, o: RunOpts = {}): Promise<ReviewResult> {
   const { brief, loopmap, narration } = need(id);
   if (narration.lockedAt) throw new StoryError(`the script is locked; unlock it to review again`);
@@ -107,6 +172,9 @@ export async function review(id: string, o: RunOpts = {}): Promise<ReviewResult>
   if (doneCritic) o.progress?.({ step: "critic", phase: "skipped" });
   const check = lineChecks(narration);
   const loopIds = narration.loops.map((l) => l.id);
+  const mode = factMode(brief);
+  const lecture = mode === "lecture" ? readLecture(id) : null;
+  if (mode === "lecture" && !lecture) throw new StoryError(`project "${id}" is a lecture video but its lecture text is missing (story/lecture.txt)`);
   const record = (step: "factcheck" | "critic") => {
     const s = readSteps(id);
     s.done[step] = { inputHash, finishedAt: now() };
@@ -117,20 +185,26 @@ export async function review(id: string, o: RunOpts = {}): Promise<ReviewResult>
     ? Promise.resolve(readJson(factFile, FactCheckOutput)!)
     : (async () => {
         o.progress?.({ step: "factcheck", phase: "start", estimateMs: typicalDurationMs("factcheck") });
-        const out = await callStep({
+        const what = { facts: "true story", consistency: "fictional story", lecture: "lecture video" }[mode];
+        const raw = await callStep({
           project: id,
           step: "factcheck",
           input,
-          tools: brief.factual ? ["WebSearch", "WebFetch"] : [],
+          // a lecture video is checked against its lecture alone: no web, no outside knowledge
+          tools: mode === "facts" ? ["WebSearch", "WebFetch"] : [],
           signal: o.signal,
           onAttempt: (attempt) => o.progress?.({ step: "factcheck", phase: "attempt", attempt }),
           check: (f) => [
-            ...(f.mode !== (brief.factual ? "facts" : "consistency") ? [`mode must be "${brief.factual ? "facts" : "consistency"}" for this ${brief.factual ? "true" : "fictional"} story`] : []),
+            ...(f.mode !== mode ? [`mode must be "${mode}" for this ${what}`] : []),
             ...f.claims.flatMap((c) => check(`claim ${c.id}`, c.lineIds, c.proposal)),
             ...f.issues.flatMap((k) => check(`issue ${k.id}`, k.lineIds, k.proposal)),
           ],
+          // asked to fix once; whatever is still off after that is flagged by enforceLecture, not trusted
+          softCheck: lecture ? (f) => lectureProblems(lecture, narration, f) : undefined,
         });
+        const out = lecture ? enforceLecture(lecture, narration, raw) : raw;
         writeJson(factFile, out);
+        if (lecture) writeJson(join(p.reviewDir, "lecture-trace.json"), lectureTrace(out));
         record("factcheck");
         o.progress?.({ step: "factcheck", phase: "done" });
         return out;
@@ -189,6 +263,7 @@ export async function review(id: string, o: RunOpts = {}): Promise<ReviewResult>
       wrong: f.value.claims.filter((x) => x.verdict === "wrong").length,
       unverifiable: f.value.claims.filter((x) => x.verdict === "unverifiable").length,
       issues: f.value.issues.length,
+      unsupported: f.value.claims.filter((x) => x.verdict === "unsupported").length,
     },
     scores,
     mean: Math.round((all.reduce((s, n) => s + n, 0) / Math.max(1, all.length)) * 100) / 100,
@@ -205,16 +280,22 @@ export function commentsFrom(n: NarrationFile, f: FactCheckOutput, c: CriticOutp
   const proposal = (ps: { id: string; text: string }[]) => ps.map((p) => ({ id: p.id, text: p.text, before: text.get(p.id) ?? "" }));
   const base = { round, status: "open" as const, direction: "", answers: [], createdAt: at, decidedAt: null };
   const out: Comment[] = [];
+  const lecture = f.mode === "lecture";
+  const cite = (e: Evidence[]) => e.map((x) => `Lecture, ${x.where}: "${x.quote}"`).join(" ");
   for (const k of f.claims) {
     if (k.verdict === "confirmed") continue; // shown as a "checked" mark with sources, not as a comment
+    const title = lecture
+      ? k.verdict === "wrong" ? `Not what the lecture says: ${k.claim}` : `Not in the lecture: ${k.claim}`
+      : k.verdict === "wrong" ? `Wrong: ${k.claim}` : `Unverifiable: ${k.claim}`;
     out.push({
       ...base,
       id: `r${round}-${k.id}`,
       source: "factcheck",
       lineIds: k.lineIds,
-      title: k.verdict === "wrong" ? `Wrong: ${k.claim}` : `Unverifiable: ${k.claim}`,
-      message: [k.correction, k.note].filter(Boolean).join(" "),
-      severity: k.verdict === "wrong" ? "blocker" : "suggestion",
+      title,
+      message: [k.correction, lecture ? cite(k.evidence) : "", k.note].filter(Boolean).join(" "),
+      // a lecture video says only what the lecture says: anything else blocks the lock
+      severity: k.verdict === "wrong" || (lecture && k.verdict === "unsupported") ? "blocker" : "suggestion",
       proposal: proposal(k.proposal),
       sources: k.sources,
     });
@@ -246,7 +327,7 @@ export function flaggedLines(id: string): string[] {
 /** The fact-checker's verdicts, so a rewrite never brings back a claim it rejected (latest round). */
 export function factsForRewrite(id: string) {
   const f = readJson(join(storyPaths(id).reviewDir, "factcheck.json"), FactCheckOutput);
-  if (!f || f.mode !== "facts") return null;
+  if (!f || f.mode === "consistency") return null;
   return {
     doNotState: f.claims.filter((c) => c.verdict !== "confirmed").map((c) => ({ claim: c.claim, verdict: c.verdict, correction: c.correction, lineIds: c.lineIds })),
     confirmed: f.claims.filter((c) => c.verdict === "confirmed").map((c) => c.claim),

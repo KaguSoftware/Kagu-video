@@ -11,11 +11,13 @@ import {
   countWords,
   defaultWpm,
   FORMAT_MINUTES,
+  LECTURE_MIN_MINUTES,
   budgetOf,
   isBrand,
   LoopMapOutput,
   MasterOptionsOutput,
   NARRATIVES,
+  isLecture,
   SHOWCASE_PROJECTS,
   SHOWCASE_SHOTS,
   NarrationFile,
@@ -30,6 +32,7 @@ import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { checkAd, checkLoopMap } from "@studio/story";
 import { callStep, type StepOutput } from "./call";
+import { lectureText, lecturePaths, minutesForLecture, readLecture } from "./lecture";
 import { typicalDurationMs } from "./usage";
 
 export type Progress = (e: { step: StepName; phase: "start" | "attempt" | "done" | "skipped"; attempt?: number; estimateMs?: number }) => void;
@@ -82,13 +85,21 @@ export function showcaseForClaude() {
   };
 }
 
-/** What Claude sees of the brief: no bookkeeping, plus the word budget. Self-branding briefs also carry who Kagu is and the work it can show. */
+/**
+ * What Claude sees of the brief: no bookkeeping, plus the word budget. Self-branding briefs also carry who Kagu is and
+ * the work it can show. Kagu Learn briefs carry the whole lecture text, the only source of facts, and the length the
+ * material suggested at upload (a starting point the loop map may stretch; see planLength), so that later changes to
+ * `minutes` don't change what the story steps were asked.
+ */
 export function briefForClaude(b: Brief) {
   const group = NARRATIVES[b.narrative].group;
+  const lecture = isLecture(b.narrative) && b.lecture ? b.lecture : null;
+  const minutes = lecture ? lecture.estimate : b.minutes;
   return {
-    sentence: b.sentence, narrative: b.narrative, group, narrativeHint: NARRATIVES[b.narrative].hint, factual: b.factual, format: b.format, minutes: b.minutes, wpm: b.wpm, wordBudget: budgetOf(b), notes: b.notes,
+    sentence: b.sentence, narrative: b.narrative, group, narrativeHint: NARRATIVES[b.narrative].hint, factual: b.factual, format: b.format, minutes, wpm: b.wpm, wordBudget: budgetOf({ minutes, wpm: b.wpm }), notes: b.notes,
     ...(b.origin === "mine" ? { ownScript: true } : {}),
     ...(group === "brand" ? { kagu: KAGU_FACTS, showcase: showcaseForClaude() } : {}),
+    ...(lecture ? { lecture: { file: lecture.file, words: lecture.words, sections: lecture.sections, lengthFollowsMaterial: true, text: readLecture(b.id) ?? "" } } : {}),
   };
 }
 
@@ -121,7 +132,7 @@ async function once<S extends StepName>(
 // ---------------------------------------------------------------- 1. brief
 
 /** `script`: Majed's own script. The project then skips the options and the writing: Claude only lays it out (src/prompt.ts). */
-export type NewBrief = { sentence?: string; narrative: NarrativeId; format: "youtube" | "reel"; minutes?: number; wpm?: number; factual?: boolean; notes?: string; id?: string; script?: string };
+export type NewBrief = { sentence?: string; narrative: NarrativeId; format: "youtube" | "reel"; minutes?: number; wpm?: number; factual?: boolean; notes?: string; id?: string; script?: string; lecture?: Brief["lecture"] };
 
 /** An own script's length at the speaking rate, to the nearest five seconds. Refused when it doesn't fit the format. */
 export function minutesOf(script: string, format: "youtube" | "reel", wpm: number): number {
@@ -166,6 +177,7 @@ export function createProject(input: NewBrief): Brief {
     wpm,
     notes: input.notes ?? "",
     origin: script ? "mine" : "claude",
+    lecture: input.lecture ?? null,
     createdAt: now(),
   });
   if (!r.success) throw new StoryError(`the brief is not valid:\n  - ${r.error.issues.map((i) => `${i.path.join(".") || "brief"}: ${i.message}`).join("\n  - ")}`);
@@ -175,6 +187,60 @@ export function createProject(input: NewBrief): Brief {
     writeFileSync(storyPaths(id).source, `${script}\n`);
   }
   return r.data;
+}
+
+/** The lecture's title for a premise: its first line of real words. */
+function lectureTitle(text: string, file: string): string {
+  const line = text.split("\n").map((l) => l.trim()).find((l) => !/^\[(page|slide|section) \d+\]$/.test(l) && countWords(l) >= 2);
+  const s = (line ?? "").slice(0, 200);
+  return s.length >= 8 ? `Explain the lecture "${s}"` : `Explain the lecture in ${file}`;
+}
+
+/**
+ * Kagu Learn: a project from a lecture file. The file is read first (a file that can't be read makes no project), its
+ * length sets the starting length, then the file and its text are saved under story/.
+ */
+export async function createLectureProject(input: Omit<NewBrief, "script" | "lecture" | "format">, file: { name: string; bytes: Uint8Array }): Promise<Brief> {
+  if (!isLecture(input.narrative)) throw new StoryError(`"${input.narrative}" is not a Kagu Learn topic; a lecture file goes with a Kagu Learn video`);
+  const wpm = input.wpm ?? defaultWpm(input.narrative);
+  const lecture = await lectureText(file.name, file.bytes);
+  const estimate = minutesForLecture(lecture.words, wpm);
+  const brief = createProject({
+    ...input,
+    format: "youtube",
+    wpm,
+    sentence: input.sentence?.trim() || lectureTitle(lecture.text, file.name),
+    // the length follows the material unless Majed asked for more
+    minutes: Math.max(estimate, input.minutes ?? 0),
+    factual: true,
+    lecture: { file: file.name, words: lecture.words, sections: lecture.sections, estimate: Math.max(estimate, input.minutes ?? 0) },
+  });
+  const p = lecturePaths(brief.id);
+  mkdirSync(p.dir, { recursive: true });
+  writeFileSync(p.original(file.name.slice(file.name.lastIndexOf(".")).toLowerCase()), file.bytes);
+  writeFileSync(p.text, lecture.text);
+  return brief;
+}
+
+/**
+ * Kagu Learn: the video runs as long as the material needs. The loop map's budgets are kept as Claude planned them
+ * (it may go past the upload estimate to cover every idea), and the brief's length is set to their sum.
+ */
+export function planLength(id: string, map: LoopMap): LoopMap {
+  const brief = readBrief(id);
+  if (!isLecture(brief.narrative)) return fitBudgets(map, budgetOf(brief));
+  const minutes = syncLectureLength(id, map);
+  return fitBudgets(map, budgetOf({ minutes, wpm: brief.wpm }));
+}
+
+/** Kagu Learn: sets the brief's length to the loop map's words (a script prompt or an undo can change it). Returns the minutes. */
+export function syncLectureLength(id: string, map: LoopMap): number {
+  const brief = readBrief(id);
+  if (!isLecture(brief.narrative)) return brief.minutes;
+  const total = map.loops.reduce((s, l) => s + l.wordBudget, 0);
+  const minutes = Math.max(LECTURE_MIN_MINUTES, Math.round((total / brief.wpm) * 1000) / 1000);
+  if (minutes !== brief.minutes) writeJson(storyPaths(id).brief, Brief.parse({ ...brief, minutes }));
+  return minutes;
 }
 
 // ---------------------------------------------------------------- 2a. master loop options
@@ -222,7 +288,7 @@ export async function generateLoopMap(id: string, o: RunOpts = {}) {
   const pick = readPick(id);
   if (!pick) throw new StoryError(`pick a master loop option first: \`pnpm story pick ${id} <A|B|C>\``);
   const p = storyPaths(id);
-  await once(id, "loopmap", { brief: briefForClaude(brief), option: pick.option }, p.loopmap, (out) => writeJson(p.loopmap, fitBudgets(out, budgetOf(brief))), {
+  await once(id, "loopmap", { brief: briefForClaude(brief), option: pick.option }, p.loopmap, (out) => writeJson(p.loopmap, planLength(id, out)), {
     ...o,
     // the loop checker's map rules (plants, the ending's plants) are cheap to fix here, before any narration is written
     // (an ad has no plants to pay off: docs/ADS.md)

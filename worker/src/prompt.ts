@@ -23,6 +23,7 @@ import {
   allLines,
   budgetOf,
   countWords,
+  isLecture,
   LoopMapOutput,
   NarrationFile,
   PromptLog,
@@ -39,7 +40,7 @@ import { join } from "node:path";
 import { z } from "zod";
 import { callStep } from "./call";
 import { factsForRewrite, narrationForClaude } from "./review";
-import { briefForClaude, fitBudgets, readBrief, readComments, readLoopMap, readNarration, StoryError, type RunOpts } from "./story";
+import { briefForClaude, fitBudgets, readBrief, readComments, readLoopMap, readNarration, StoryError, syncLectureLength, type RunOpts } from "./story";
 import { typicalDurationMs } from "./usage";
 
 const now = () => new Date().toISOString();
@@ -208,11 +209,16 @@ export async function reviseScript(id: string, direction: string, o: RunOpts = {
   const locked = allLines(narration).filter((l) => l.locked);
   const opts = { budget: budgetOf(brief), wpm: brief.wpm };
   const before = new Set(checkStory(loopmap, narration, opts).findings.filter((f) => f.level === "error").map(keyOf));
-  const fit = (map: LoopMap, n: NarrationOutput) => (brief.origin === "mine" ? budgetsFromText(map, n) : fitBudgets(map, budgetOf(brief)));
-  const added = (r: { loopmap: LoopMap; narration: NarrationOutput }) =>
-    checkStory(fit(r.loopmap, r.narration), merge(narration, r.narration, now()), opts)
+  // an own script keeps its words, and a lecture video runs as long as the material needs: budgets follow the text
+  const followsText = brief.origin === "mine" || isLecture(brief.narrative);
+  const fit = (map: LoopMap, n: NarrationOutput) => (followsText ? budgetsFromText(map, n) : fitBudgets(map, budgetOf(brief)));
+  const added = (r: { loopmap: LoopMap; narration: NarrationOutput }) => {
+    const map = fit(r.loopmap, r.narration);
+    const budget = isLecture(brief.narrative) ? map.loops.reduce((s, l) => s + l.wordBudget, 0) : opts.budget;
+    return checkStory(map, merge(narration, r.narration, now()), { ...opts, budget })
       .findings.filter((f) => f.level === "error" && !before.has(keyOf(f)))
       .map((f) => `loop checker: ${f.message}`);
+  };
 
   o.progress?.({ step: "revise", phase: "start", estimateMs: typicalDurationMs("revise") });
   const out = await callStep({
@@ -240,7 +246,9 @@ export async function reviseScript(id: string, direction: string, o: RunOpts = {
   const at = now();
   const next = merge(narration, out.narration, at);
   const changed = changedLines(narration, next);
-  writeJson(p.loopmap, LoopMapOutput.parse(fit(out.loopmap, out.narration)));
+  const fitted = LoopMapOutput.parse(fit(out.loopmap, out.narration));
+  writeJson(p.loopmap, fitted);
+  syncLectureLength(id, fitted);
   writeJson(p.narration, next);
   // review comments on lines that changed no longer fit them
   const gone = new Set(changed);
@@ -272,6 +280,7 @@ export function undoPrompt(id: string): { narration: NarrationFile; entry: Promp
   // the script exactly as it was, stamp included: so the prompt before this one can be undone next
   const restored: NarrationFile = { ...snap.narration, lockedAt: null };
   writeJson(p.loopmap, snap.loopmap);
+  syncLectureLength(id, snap.loopmap);
   writeJson(p.narration, restored);
   markUndone(id, entry.n);
   return { narration: restored, entry: { ...entry, undone: true } };

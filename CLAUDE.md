@@ -63,6 +63,7 @@ pnpm app               # the Studio website (http://localhost:3101)
 scripts/helper.sh start|stop|status|logs|update   # the helper (worker + voice) as Mac login items; the hosted site https://kagu-video.vercel.app talks to it
 scripts\helper.cmd start|stop|status|logs|update # the same on Windows (Startup shortcut + hidden supervisor)
 pnpm story <command>   # the story engine without the UI (pnpm story for help)
+pnpm story learn <lecture file>   # Kagu Learn: a video that explains a lecture (PDF, PPTX, DOCX, TXT, MD); facts checked against the lecture only, length follows the material
 pnpm edit <id> <command>      # the edit engine: swap, line, insert, sfx, fx, trim, move, delete, regenerate, beat, fix, render
 pnpm versions <id> [command]  # version history: list, show, diff, rollback
 pnpm render:segments <id>     # draw only the segments missing from the cache, then stitch
