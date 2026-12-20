@@ -60,17 +60,19 @@ const clockOf = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(
 
 const Created = z.object({ brief: z.object({ id: z.string() }).loose(), job: Job });
 
-export function BriefForm() {
+/** `group` opens the form on that kind of video: /new?group=learn is the lecture form (Kagu OS links straight to it). */
+export function BriefForm({ initialGroup = "story" }: { initialGroup?: NarrativeGroup }) {
   const router = useRouter();
+  const start = GROUP_DEFAULTS[initialGroup];
   const ids = { sentence: useId(), script: useId(), notes: useId(), err: useId(), lecture: useId() };
   const [writer, setWriter] = useState<"claude" | "me">("claude");
   const [script, setScript] = useState("");
   const [sentence, setSentence] = useState("");
-  const [group, setGroup] = useState<NarrativeGroup>("story");
-  const [narrative, setNarrative] = useState<NarrativeId>("mystery");
-  const [format, setFormat] = useState<"youtube" | "reel">("youtube");
-  const [minutes, setMinutes] = useState(8);
-  const [factual, setFactual] = useState<boolean>(NARRATIVES.mystery.factual);
+  const [group, setGroup] = useState<NarrativeGroup>(initialGroup);
+  const [narrative, setNarrative] = useState<NarrativeId>(start.narrative);
+  const [format, setFormat] = useState<"youtube" | "reel">(start.format);
+  const [minutes, setMinutes] = useState<number>(start.minutes);
+  const [factual, setFactual] = useState<boolean>(NARRATIVES[start.narrative].factual);
   const [notes, setNotes] = useState("");
   const [lecture, setLecture] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
