@@ -22,6 +22,13 @@ LOGS="$HOME/Library/Logs/KaguVideo"
 UID_N="$(id -u)"
 WORKER=com.kagu-video.worker
 AUDIO=com.kagu-video.audio
+# Copies of the voice service: com.kagu-video.audio on 8767, then audio-2 on 8770, audio-3 on 8771, ...
+# Each holds its own models (a few GB of memory) and voices one line at a time, so more copies voice
+# more lines at once (they share the GPU). KAGU_VIDEO_VOICE_ENGINE=turbo picks the faster Chatterbox-Turbo.
+VOICE_COPIES="${KAGU_VIDEO_VOICE_COPIES:-3}"
+VOICE_ENGINE="${KAGU_VIDEO_VOICE_ENGINE:-original}"
+audio_labels() { echo "$AUDIO"; local n; for ((n = 2; n <= VOICE_COPIES; n++)); do echo "$AUDIO-$n"; done; }
+audio_port() { if [[ "$1" == "$AUDIO" ]]; then echo 8767; else echo $((8768 + ${1##*-})); fi; }
 SITE="https://kagu-video.vercel.app"
 PATH_FOR_AGENTS="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
@@ -30,7 +37,7 @@ need() { command -v "$1" >/dev/null 2>&1; }
 
 xml() { local s="$1"; s="${s//&/&amp;}"; s="${s//</&lt;}"; s="${s//>/&gt;}"; printf '%s' "$s"; }
 
-# plist <label> <workdir> <log> <program> [args...]
+# plist <label> <workdir> <log> <program> [args...]   (EXTRA_ENV="NAME=value ..." adds environment variables)
 plist() {
   local label="$1" dir="$2" log="$3"; shift 3
   {
@@ -50,6 +57,7 @@ EOF
   <key>EnvironmentVariables</key>
   <dict>
     <key>PATH</key><string>$(xml "$PATH_FOR_AGENTS")</string>
+$(for kv in ${EXTRA_ENV:-}; do printf '    <key>%s</key><string>%s</string>\n' "$(xml "${kv%%=*}")" "$(xml "${kv#*=}")"; done)
   </dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
@@ -69,14 +77,26 @@ write_agents() {
   pnpm="$(command -v pnpm)" || { echo "pnpm not found: run scripts/helper.sh setup"; exit 1; }
   uv="$(command -v uv)" || { echo "uv not found: run scripts/helper.sh setup"; exit 1; }
   plist "$WORKER" "$REPO" "$LOGS/worker.log" "$pnpm" --filter @studio/worker start
-  plist "$AUDIO" "$REPO/audio" "$LOGS/audio.log" "$uv" run --no-sync python -m studio_audio.server
+  local label f
+  for label in $(audio_labels); do
+    EXTRA_ENV="STUDIO_AUDIO_PORT=$(audio_port "$label") STUDIO_AUDIO_ENGINE=$VOICE_ENGINE" \
+      plist "$label" "$REPO/audio" "$LOGS/${label#com.kagu-video.}.log" "$uv" run --no-sync python -m studio_audio.server
+  done
+  # copies left over from a start with more of them
+  for f in "$AGENTS/$AUDIO"-*.plist; do
+    [[ -e "$f" ]] || continue
+    label="$(basename "$f" .plist)"
+    (( ${label##*-} <= VOICE_COPIES )) && continue
+    if loaded "$label"; then launchctl bootout "gui/$UID_N/$label" || true; fi
+    rm -f "$f"
+  done
 }
 
 loaded() { launchctl print "gui/$UID_N/$1" >/dev/null 2>&1; }
 
 start() {
   write_agents
-  for label in "$AUDIO" "$WORKER"; do
+  for label in $(audio_labels) "$WORKER"; do
     if loaded "$label"; then launchctl kickstart -k "gui/$UID_N/$label"
     # launchd may still be tearing down a service that was just stopped: one retry
     else launchctl bootstrap "gui/$UID_N" "$AGENTS/$label.plist" 2>/dev/null || { sleep 2; launchctl bootstrap "gui/$UID_N" "$AGENTS/$label.plist"; }; fi
@@ -93,7 +113,7 @@ start() {
 }
 
 stop() {
-  for label in "$WORKER" "$AUDIO"; do
+  for label in "$WORKER" $(audio_labels); do
     loaded "$label" && launchctl bootout "gui/$UID_N/$label" || true
     for _ in $(seq 1 20); do loaded "$label" || break; sleep 0.5; done
     rm -f "$AGENTS/$label.plist"
@@ -102,11 +122,15 @@ stop() {
 }
 
 status() {
-  for label in "$WORKER" "$AUDIO"; do
+  for label in "$WORKER" $(audio_labels); do
     if loaded "$label"; then echo "$label: loaded"; else echo "$label: not loaded"; fi
   done
   curl -fs -o /dev/null http://127.0.0.1:8768/projects && echo "worker: answering on 127.0.0.1:8768" || echo "worker: not answering"
-  curl -fs -o /dev/null http://127.0.0.1:8767/health && echo "voice: answering on 127.0.0.1:8767" || echo "voice: not answering (it takes a minute to load the models)"
+  local label port
+  for label in $(audio_labels); do
+    port="$(audio_port "$label")"
+    curl -fs -o /dev/null "http://127.0.0.1:$port/health" && echo "voice ${label#com.kagu-video.}: answering on 127.0.0.1:$port" || echo "voice ${label#com.kagu-video.}: not answering (it takes a minute to load the models)"
+  done
 }
 
 setup() {
@@ -144,7 +168,7 @@ case "${1:-}" in
   stop) stop ;;
   restart) stop >/dev/null; start ;;
   status) status ;;
-  logs) mkdir -p "$LOGS"; touch "$LOGS/worker.log" "$LOGS/audio.log"; tail -f "$LOGS/worker.log" "$LOGS/audio.log" ;;
+  logs) mkdir -p "$LOGS"; touch "$LOGS/worker.log" "$LOGS/audio.log"; tail -f "$LOGS/worker.log" "$LOGS"/audio*.log ;;
   update) git -C "$REPO" pull --ff-only && (cd "$REPO" && pnpm install --frozen-lockfile) && start ;;
   *) sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

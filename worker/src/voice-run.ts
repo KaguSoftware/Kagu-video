@@ -4,7 +4,9 @@
  *
  * One /line request per script line (a line whose text, energy, seed,
  * reference and model are unchanged comes back from the service's cache at
- * once), then one /master request that builds the narration track and
+ * once), shared out across every copy of the audio service that answers
+ * (scripts/helper.sh starts KAGU_VIDEO_VOICE_COPIES of them), then one
+ * /master request that builds the narration track and
  * voice.json. A retake is remembered in projects/<id>/audio/overrides.json so
  * a later full run does not undo it. The voices are the project's picks
  * (audio/voice-choice.json): one for the narrator, and one per speaker of a
@@ -77,6 +79,55 @@ export type VoiceSummary = {
 
 export const audioUrl = (o: { url?: string } = {}) => o.url ?? process.env.STUDIO_AUDIO_URL ?? "http://127.0.0.1:8767";
 
+/**
+ * Where extra copies of the audio service may listen: STUDIO_AUDIO_URLS (comma
+ * separated), or else the ports scripts/helper.sh gives them (8770 and up).
+ * Each copy holds its own models and voices one line at a time, so more copies
+ * voice more lines at once.
+ */
+export function extraAudioUrls(): string[] {
+  const list = process.env.STUDIO_AUDIO_URLS?.split(",").map((u) => u.trim().replace(/\/$/, "")).filter(Boolean);
+  if (list?.length) return list;
+  return Array.from({ length: 7 }, (_, i) => `http://127.0.0.1:${8770 + i}`);
+}
+
+/** Copies of the audio service that answer now, the main one first. */
+async function liveAudioUrls(base: string, pinned: boolean): Promise<string[]> {
+  if (pinned) return [base];
+  const candidates = [...new Set([base, ...extraAudioUrls()])];
+  const up = await Promise.all(
+    candidates.map(async (u) => {
+      try {
+        const r = await fetch(u + "/health", { signal: AbortSignal.timeout(1500) });
+        return r.ok ? u : undefined;
+      } catch {
+        return undefined;
+      }
+    }),
+  );
+  const live = up.filter((u): u is string => Boolean(u));
+  return live.length ? live : [base];
+}
+
+/** Each copy voices one line at a time, across every voice job in this worker. */
+const busyCopies = new Set<string>();
+const copyWaiters: Array<() => void> = [];
+async function takeCopy(urls: readonly string[], signal?: AbortSignal): Promise<string> {
+  for (;;) {
+    signal?.throwIfAborted();
+    const free = urls.find((u) => !busyCopies.has(u));
+    if (free) {
+      busyCopies.add(free);
+      return free;
+    }
+    await new Promise<void>((r) => copyWaiters.push(r));
+  }
+}
+function giveCopy(url: string): void {
+  busyCopies.delete(url);
+  for (const wake of copyWaiters.splice(0)) wake();
+}
+
 /** Sets (or, with "none", removes) the whole-line voice effect of one line in audio/fx.json. Effects on single words stay. */
 export function setLineFx(audioDir: string, line: string | readonly string[], preset: FxPreset | "none"): void {
   const fx = readFx(audioDir);
@@ -146,9 +197,9 @@ export async function voiceProject(id: string, o: VoiceOptions = {}): Promise<Vo
     throw new VoiceError("seed and energy only apply together with a line");
   }
 
-  async function call<T>(path: string, schema: z.ZodType<T>, body?: unknown): Promise<T> {
+  async function call<T>(path: string, schema: z.ZodType<T>, body?: unknown, at: string = base): Promise<T> {
     const signals = [AbortSignal.timeout(15 * 60_000), ...(o.signal ? [o.signal] : [])];
-    const res = await fetch(base + path, {
+    const res = await fetch(at + path, {
       method: body === undefined ? "GET" : "POST",
       headers: { "content-type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -171,26 +222,55 @@ export async function voiceProject(id: string, o: VoiceOptions = {}): Promise<Vo
   let generated = 0;
   let retried = 0;
   const started = Date.now();
+  const copies = await liveAudioUrls(base, Boolean(o.url));
+  if (copies.length > 1) log(`  ${copies.length} copies of the voice answer: lines are voiced ${copies.length} at a time`);
   o.onLine?.({ i: 0, total: lines.length, line: lines[0]!.id });
-  for (const [i, line] of lines.entries()) {
+  const keyOf: (string | undefined)[] = new Array(lines.length);
+  const flaggedAt = new Map<string, number>();
+  let done = 0;
+  let next = 0;
+  const voiceOne = async (i: number) => {
+    const line = lines[i]!;
     const ov = overrides[line.id];
-    const take = await call("/line", Take, {
-      outDir: paths.audioDir,
-      id: line.id,
-      text: line.text,
-      energy: ov?.energy ?? line.energy,
-      ...(ov?.seed === undefined ? {} : { seed: ov.seed }),
-      reference: voiceOf(line.speaker),
-      read,
-    });
-    keys.push({ id: line.id, key: take.key });
+    const at = await takeCopy(copies, o.signal);
+    let take: Take;
+    try {
+      take = await call(
+        "/line",
+        Take,
+        {
+          outDir: paths.audioDir,
+          id: line.id,
+          text: line.text,
+          energy: ov?.energy ?? line.energy,
+          ...(ov?.seed === undefined ? {} : { seed: ov.seed }),
+          reference: voiceOf(line.speaker),
+          read,
+        },
+        at,
+      );
+    } finally {
+      giveCopy(at);
+    }
+    keyOf[i] = take.key;
     if (take.state === "generated") generated++;
     if (take.attempts > 1) retried++;
     const note = take.state === "cached" ? "cached" : `${take.computeSeconds?.toFixed(1)}s compute, ${take.attempts} take${take.attempts > 1 ? "s" : ""}`;
     log(`  ${take.quality.status === "ok" ? "✓" : take.quality.status === "warn" ? "!" : "✗"} ${line.id.padEnd(5)} ${take.duration.toFixed(2)}s  ${note}${take.quality.issues.length ? `  · ${take.quality.issues[0]}` : ""}`);
-    if (take.quality.status !== "ok") flagged.push({ id: line.id, status: take.quality.status, heard: take.quality.heard, issues: take.quality.issues });
-    o.onLine?.({ i: i + 1, total: lines.length, line: line.id, take });
-  }
+    if (take.quality.status !== "ok") {
+      flaggedAt.set(line.id, i);
+      flagged.push({ id: line.id, status: take.quality.status, heard: take.quality.heard, issues: take.quality.issues });
+    }
+    o.onLine?.({ i: ++done, total: lines.length, line: line.id, take });
+  };
+  // as many lines in flight as there are copies; each copy still voices one line at a time
+  await Promise.all(
+    Array.from({ length: Math.min(copies.length, lines.length) }, async () => {
+      for (let i = next++; i < lines.length; i = next++) await voiceOne(i);
+    }),
+  );
+  lines.forEach((l, i) => keys.push({ id: l.id, key: keyOf[i]! }));
+  flagged.sort((a, b) => flaggedAt.get(a.id)! - flaggedAt.get(b.id)!);
 
   // Voice effects: only the ones picked on the Voice step or in the editor (audio/fx.json).
   const fx = readFx(paths.audioDir);
