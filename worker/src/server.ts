@@ -3,9 +3,9 @@
  *
  *   pnpm worker          # http://127.0.0.1:8768
  *
- * Claude steps run as jobs from a queue kept in SQLite (src/queue.ts): one at
- * a time, in order, under the same lock as the `pnpm story` CLI, and resumed
- * after a restart. Progress streams
+ * Claude steps run as jobs from a queue kept in SQLite (src/queue.ts):
+ * different projects side by side, one project's jobs in order, waiting while
+ * the `pnpm story` CLI holds its lock, and resumed after a restart. Progress streams
  * over Server-Sent Events at GET /events. Quick edits (save the script,
  * accept a comment, lock) answer at once. Every request body is checked with
  * zod.

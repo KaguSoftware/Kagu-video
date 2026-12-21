@@ -1,7 +1,9 @@
 /**
- * One job at a time, across processes: the worker server and any `pnpm story`
- * command take projects/.job.lock before calling Claude. A lock left by a
- * process that no longer exists is stale and taken over.
+ * Locks across processes. A `pnpm story` command takes projects/.job.lock
+ * before calling Claude, and the worker's queue waits while it is held. Each
+ * app job takes its own project's lock (projects/.job-<project>.lock), so jobs
+ * for different projects run side by side. A lock left by a process that no
+ * longer exists is stale and taken over.
  */
 import { projectsDir } from "@studio/project";
 import { closeSync, mkdirSync, openSync, readFileSync, rmSync, writeSync } from "node:fs";
@@ -14,11 +16,11 @@ export type Holder = z.infer<typeof Holder>;
 export class BusyError extends Error {
   override name = "BusyError";
   constructor(readonly holder: Holder) {
-    super(`another job is running: ${holder.label} (pid ${holder.pid}, since ${holder.startedAt}). One job at a time.`);
+    super(`another job is running: ${holder.label} (pid ${holder.pid}, since ${holder.startedAt}).`);
   }
 }
 
-const lockFile = () => join(projectsDir(), ".job.lock");
+const lockFile = (project?: string) => join(projectsDir(), project ? `.job-${project.replace(/[^A-Za-z0-9._-]/g, "_")}.lock` : ".job.lock");
 
 function alive(pid: number): boolean {
   try {
@@ -29,19 +31,19 @@ function alive(pid: number): boolean {
   }
 }
 
-export function currentHolder(): Holder | undefined {
+export function currentHolder(project?: string): Holder | undefined {
   try {
-    const h = Holder.parse(JSON.parse(readFileSync(lockFile(), "utf8")));
+    const h = Holder.parse(JSON.parse(readFileSync(lockFile(project), "utf8")));
     return alive(h.pid) ? h : undefined;
   } catch {
     return undefined;
   }
 }
 
-/** Takes the lock or throws BusyError. Returns the release function. */
-export function acquire(label: string): () => void {
+/** Takes the lock (the CLI's, or one project's) or throws BusyError. Returns the release function. */
+export function acquire(label: string, project?: string): () => void {
   mkdirSync(projectsDir(), { recursive: true });
-  const file = lockFile();
+  const file = lockFile(project);
   for (let tries = 0; tries < 2; tries++) {
     try {
       const fd = openSync(file, "wx");
@@ -58,7 +60,7 @@ export function acquire(label: string): () => void {
       return release;
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
-      const holder = currentHolder();
+      const holder = currentHolder(project);
       if (holder) throw new BusyError(holder);
       rmSync(file, { force: true }); // stale: its process is gone
     }

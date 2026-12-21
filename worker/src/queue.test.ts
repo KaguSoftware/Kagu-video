@@ -34,7 +34,7 @@ async function settled(q: JobQueue, ids: string[]): Promise<Job[]> {
 }
 
 describe("JobQueue", () => {
-  it("runs jobs one at a time, in order, and keeps them in SQLite", async () => {
+  it("runs different projects side by side and keeps the jobs in SQLite", async () => {
     const log: string[] = [];
     const s = stub(log);
     const file = dbFile();
@@ -44,7 +44,7 @@ describe("JobQueue", () => {
     const done = await settled(q, [a.id, b.id]);
     expect(done.map((j) => j.status)).toEqual(["done", "done"]);
     expect(log).toEqual(['write:p1:{"force":false}', 'rewrite:p2:{"lineIds":["L1.1"],"direction":"shorter"}']);
-    expect(s.maxRunning()).toBe(1);
+    expect(s.maxRunning()).toBe(2);
     expect(done[1]!.result).toEqual({ ok: b.id });
     q.close();
     // a new queue on the same file sees the history
@@ -67,7 +67,7 @@ describe("JobQueue", () => {
     const q = new JobQueue(file, stub(log).runners);
     const resumed = q.recover();
     expect(resumed.map((j) => [j.project, j.status])).toEqual([["p1", "queued"], ["p2", "queued"]]);
-    await q.pump();
+    await q.drained();
     expect(log).toEqual(['review:p1:{"force":false,"fix":true}', "fix:p2:{}"]);
     expect(q.list().map((j) => j.status)).toEqual(["done", "done", "done"]);
     q.close();
@@ -96,5 +96,33 @@ describe("JobQueue", () => {
     await settled(q, [a.id]);
     expect(seen).toEqual(expect.arrayContaining(["queued", "waiting", "running", "done"]));
     q.close();
+  });
+
+  it("runs one project's jobs one at a time, in order", async () => {
+    const log: string[] = [];
+    const s = stub(log);
+    const q = new JobQueue(dbFile(), s.runners);
+    const ids = ["a", "b", "c"].map((x) => q.enqueue("p1", "fix", x, { x }).id);
+    await settled(q, ids);
+    expect(log).toEqual(['fix:p1:{"x":"a"}', 'fix:p1:{"x":"b"}', 'fix:p1:{"x":"c"}']);
+    expect(s.maxRunning()).toBe(1);
+    q.close();
+  });
+
+  it("keeps to the limits on jobs at once and on local jobs", async () => {
+    const log: string[] = [];
+    const s = stub(log, 40);
+    const runners = { ...s.runners, render: s.runners.fix } as Record<JobKind, Runner>;
+    const q = new JobQueue(dbFile(), runners, () => {}, 3000, { jobs: 3, local: 1 });
+    const claude = [1, 2, 3, 4].map((i) => q.enqueue(`w${i}`, "write", `write ${i}`).id);
+    await settled(q, claude);
+    expect(s.maxRunning()).toBe(3);
+    const t = stub([], 40);
+    const q2 = new JobQueue(dbFile(), { ...t.runners, render: t.runners.fix } as Record<JobKind, Runner>, () => {}, 3000, { jobs: 5, local: 1 });
+    const renders = [1, 2, 3].map((i) => q2.enqueue(`r${i}`, "render", `render ${i}`).id);
+    await settled(q2, renders);
+    expect(t.maxRunning()).toBe(1);
+    q.close();
+    q2.close();
   });
 });

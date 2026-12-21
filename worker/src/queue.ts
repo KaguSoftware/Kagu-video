@@ -5,8 +5,12 @@
  * running when the worker stopped are queued again on start. Steps already
  * finished are skipped on the rerun (steps.json), so resuming is cheap.
  *
- * One job at a time, in order, under the same lock file as the `pnpm story`
- * CLI: if the CLI is busy, the job waits.
+ * Jobs for different projects run side by side; jobs for the same project run
+ * one at a time, in order. KAGU_VIDEO_MAX_JOBS caps how many run at once
+ * (default 10), and KAGU_VIDEO_MAX_LOCAL_JOBS caps the heavy local ones (voice,
+ * mix, render, export, Reel export; default 2), because those share this
+ * computer's CPU, GPU and the one voice service. Each job takes its project's
+ * lock file, and every job waits while the `pnpm story` CLI holds its lock.
  *
  * Uses node:sqlite (no native build). Node 24 still marks it experimental and
  * warns once; the worker scripts pass --disable-warning=ExperimentalWarning.
@@ -16,7 +20,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
-import { BusyError, acquire } from "./lock";
+import { BusyError, acquire, currentHolder } from "./lock";
 import type { Progress } from "./story";
 
 export const JobKind = z.enum(["options", "write", "import", "revise", "revisescenes", "review", "fix", "rewrite", "storyboard", "voice", "mix", "render", "export", "edit", "rollback", "regenerate", "beat", "fixscenes", "reelcut", "reelexport", "customshot"]);
@@ -38,6 +42,14 @@ export type Job = {
   /** Local jobs (voice, mix, render, export): how far along, live only, not stored. */
   progress?: JobProgress;
   result?: unknown;
+};
+
+/** Kinds that run on this computer (CPU, GPU, the voice service) rather than in Claude. */
+export const LOCAL_KINDS: ReadonlySet<JobKind> = new Set<JobKind>(["voice", "mix", "render", "export", "reelexport"]);
+
+const limitFromEnv = (name: string, fallback: number): number => {
+  const n = Number(process.env[name]);
+  return Number.isInteger(n) && n > 0 ? n : fallback;
 };
 
 export type JobProgress = { label: string; done: number; total: number; detail?: string };
@@ -86,12 +98,16 @@ export class JobQueue {
   private lastEmit = new Map<string, number>();
   private pumping = false;
   private stopped = false;
+  /** jobs taken from the queue and not yet finished (waiting for a lock or running), by id */
+  private inFlight = new Map<string, Job>();
+  private idle: Array<() => void> = [];
 
   constructor(
     file: string,
     private runners: Record<JobKind, Runner>,
     private emit: (job: Job) => void = () => {},
     private pollMs = 3000,
+    private limits: { jobs: number; local: number } = { jobs: limitFromEnv("KAGU_VIDEO_MAX_JOBS", 10), local: limitFromEnv("KAGU_VIDEO_MAX_LOCAL_JOBS", 2) },
   ) {
     if (file !== ":memory:") mkdirSync(dirname(file), { recursive: true });
     this.db = new DatabaseSync(file);
@@ -169,29 +185,69 @@ export class JobQueue {
     this.emit(this.withLive(job));
   }
 
-  private next(): Job | undefined {
-    const row = this.db.prepare("select * from jobs where status = 'queued' order by seq limit 1").get();
-    return row ? fromRow(row) : undefined;
+  /**
+   * The queued jobs that can start now, oldest first: at most one per project
+   * (a later job of a project waits for its earlier ones), within the limits.
+   */
+  private startable(): Job[] {
+    const busy = new Set([...this.inFlight.values()].map((j) => j.project));
+    let jobs = this.inFlight.size;
+    let local = [...this.inFlight.values()].filter((j) => LOCAL_KINDS.has(j.kind)).length;
+    const out: Job[] = [];
+    for (const raw of this.db.prepare("select * from jobs where status = 'queued' order by seq").all()) {
+      if (jobs >= this.limits.jobs) break;
+      const job = fromRow(raw);
+      if (this.inFlight.has(job.id) || busy.has(job.project)) continue;
+      busy.add(job.project); // the project's later jobs wait behind this one either way
+      const isLocal = LOCAL_KINDS.has(job.kind);
+      if (isLocal && local >= this.limits.local) continue;
+      out.push(job);
+      jobs++;
+      if (isLocal) local++;
+    }
+    return out;
   }
 
+  /** Starts every queued job that can run now. Returns at once; jobs run in the background. */
   async pump(): Promise<void> {
     if (this.pumping || this.stopped) return;
     this.pumping = true;
     try {
-      for (let job = this.next(); job && !this.stopped; job = this.next()) {
-        const release = await this.waitForLock(job);
-        if (!release) continue;
-        await this.run(job, release);
+      for (const job of this.startable()) {
+        this.inFlight.set(job.id, job);
+        void this.start(job);
       }
     } finally {
       this.pumping = false;
+    }
+    if (this.inFlight.size === 0) for (const done of this.idle.splice(0)) done();
+  }
+
+  /** Resolves once no job is waiting or running (for tests and scripts). */
+  drained(): Promise<void> {
+    void this.pump();
+    return this.inFlight.size === 0 ? Promise.resolve() : new Promise((r) => this.idle.push(r));
+  }
+
+  private async start(job: Job): Promise<void> {
+    try {
+      const release = await this.waitForLock(job);
+      if (release) await this.run(job, release);
+    } catch (e) {
+      console.error(`job ${job.id} (${job.label}) could not start:`, e);
+    } finally {
+      this.inFlight.delete(job.id);
+      void this.pump();
     }
   }
 
   private async waitForLock(job: Job): Promise<(() => void) | undefined> {
     for (;;) {
       try {
-        return acquire(`app: ${job.label}`);
+        // the CLI's lock still holds every app job back while a CLI command runs
+        const cli = currentHolder();
+        if (cli) throw new BusyError(cli);
+        return acquire(`app: ${job.label}`, job.project);
       } catch (e) {
         if (!(e instanceof BusyError)) throw e;
         if (job.status !== "waiting") {
